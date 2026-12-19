@@ -29,7 +29,16 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
-import { OpenArtifactsError, type ShareRequest, type ShareRole, type ShareView } from '@openartifactsai/protocol';
+import {
+  DESIGN_PREVIEW_PARAM,
+  DESIGN_PREVIEW_VALUE,
+  DESIGN_SHARE_PART_PARAM,
+  OpenArtifactsError,
+  isDesignPreviewFragment,
+  type ShareRequest,
+  type ShareRole,
+  type ShareView,
+} from '@openartifactsai/protocol';
 import { SHARING_FILE, WorkspaceDirectory, readSharingState } from '@openartifactsai/protocol/workspace-files';
 import type { Role, Viewer } from '@openartifactsai/runtime/capabilities';
 import { ASK_AGENT_ROUTES, isOwnerOnlyRoute, roleMay, type RoleOptions } from '@openartifactsai/runtime/roles';
@@ -551,6 +560,7 @@ export class LanSharing {
     const { entry, role } = found;
     const title = entry.target.title;
     const destination = new URL(page(entry.target), 'http://localhost');
+    let sharedPart = '';
     if (entry.target.type === 'docs') {
       const query = new URL(req.url ?? '/', destination).searchParams;
       for (const key of ['tab', 'comment']) {
@@ -558,11 +568,30 @@ export class LanSharing {
         if (value && /^[a-zA-Z0-9_-]{1,128}$/.test(value)) destination.searchParams.set(key, value);
       }
     }
-    const to = destination.pathname + destination.search;
+    if (entry.target.type === 'design') {
+      const query = new URL(req.url ?? '/', destination).searchParams;
+      const part = query.get('part');
+      const validPart = !part || isDesignPreviewFragment(part);
+      if (part && validPart) {
+        sharedPart = part;
+        destination.hash = part;
+      }
+      destination.searchParams.delete(DESIGN_SHARE_PART_PARAM);
+      if (validPart && query.get(DESIGN_PREVIEW_PARAM) === DESIGN_PREVIEW_VALUE) {
+        destination.searchParams.set(DESIGN_PREVIEW_PARAM, DESIGN_PREVIEW_VALUE);
+      }
+    }
+    const to = destination.pathname + destination.search + destination.hash;
     if (local) {
       req.resume();
       const lan = entry.on ? this.lan.network.addresses().find((a) => !isTailnet(a)) : undefined;
-      const there = lan ? `http://${hostOf(lan)}:${this.options.port()}/s/${given}` : '';
+      const shareQuery = new URLSearchParams();
+      if (sharedPart) shareQuery.set('part', sharedPart);
+      if (destination.searchParams.get(DESIGN_PREVIEW_PARAM) === DESIGN_PREVIEW_VALUE) {
+        shareQuery.set(DESIGN_PREVIEW_PARAM, DESIGN_PREVIEW_VALUE);
+      }
+      const suffix = entry.target.type === 'design' && shareQuery.size ? `?${shareQuery}` : '';
+      const there = lan ? `http://${hostOf(lan)}:${this.options.port()}/s/${given}${suffix}` : '';
       const tryIt = there ? `<p>${esc(w.tryRole(w.roles[role]))} <a href="${esc(there)}">${esc(there)}</a></p>` : '';
       return sendPage(res, 200, title, `<h1>${esc(title)}</h1><p>${esc(w.youOwn)} <a href="${esc(to)}">${esc(w.openIt)}</a></p>${tryIt}`);
     }

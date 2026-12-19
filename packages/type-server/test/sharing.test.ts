@@ -74,6 +74,8 @@ describe('LAN sharing', () => {
     const assets = join(dir, 'assets');
     await mkdir(join(assets, 'editors', 'whiteboard'), { recursive: true });
     await writeFile(join(assets, 'editors', 'whiteboard', 'index.html'), '<!doctype html><html><head><title>Whiteboard</title></head><body></body></html>');
+    await mkdir(join(assets, 'editors', 'design'), { recursive: true });
+    await writeFile(join(assets, 'editors', 'design', 'index.html'), '<!doctype html><html><head><title>Design</title></head><body></body></html>');
     await writeFile(join(assets, 'support.js'), '/* runtime */');
     root = join(dir, 'Retro');
     server = createTypeServer({
@@ -174,6 +176,78 @@ describe('LAN sharing', () => {
       listed.guests.map((g) => [g.name, g.role, g.active]),
       [['Ann', 'viewer', true]],
     );
+  });
+
+  it('keeps a Design artboard and preview request through the LAN join redirect', async () => {
+    const opened = await server.open({ root: join(dir, 'Design Share'), type: 'design' });
+    try {
+      const shared = await fetch(new URL('/__open-artifacts/share', page), {
+        method: 'POST',
+        headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ id: opened.id, lan: true }),
+      });
+      assert.equal(shared.status, 200);
+      const view = (await shared.json()) as View;
+      const viewer = new URL(view.links.viewer!.url);
+      viewer.searchParams.set('part', '#artboard-Main');
+      viewer.searchParams.set('open_artifacts_view', 'inline');
+      const form = await fetch(viewer, guest());
+      assert.equal(form.status, 200, await form.clone().text());
+      assert.match(await form.text(), /<form method="post">/);
+
+      const joined = await fetch(viewer, guest('', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: 'name=Dana',
+      }));
+      assert.equal(joined.status, 303);
+      const location = new URL(joined.headers.get('location')!, page);
+      assert.equal(location.origin, new URL(page).origin);
+      assert.match(location.pathname, /^\/design\/[A-Za-z0-9_-]+\/$/);
+      assert.equal(location.searchParams.get('open_artifacts_view'), 'inline');
+      assert.equal(location.searchParams.has('part'), false);
+      assert.equal(location.hash, '#artboard-Main');
+
+      const cookie = joined.headers.get('set-cookie')!.split(';')[0]!;
+      const again = await fetch(viewer, guest(cookie));
+      assert.equal(again.status, 303);
+      assert.equal(new URL(again.headers.get('location')!, page).href, location.href);
+
+      const editor = new URL(view.links.editor!.url);
+      editor.searchParams.set('part', '#page=Review+page');
+      const openedEditor = await fetch(editor, guest('', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: 'name=Ed',
+      }));
+      assert.equal(openedEditor.status, 303);
+      const editorLocation = new URL(openedEditor.headers.get('location')!, page);
+      assert.equal(editorLocation.searchParams.has('open_artifacts_view'), false);
+      assert.equal(editorLocation.hash, '#page=Review+page');
+
+      for (const [part, preview, expectedPreview] of [
+        ['#comment-1', 'inline', null],
+        ['#javascript:alert(1)', 'inline', null],
+        ['#artboard-Main', 'outside', null],
+      ] as const) {
+        const rejected = new URL(view.links.viewer!.url);
+        rejected.searchParams.set('part', part);
+        rejected.searchParams.set('open_artifacts_view', preview);
+        const response = await fetch(rejected, guest('', {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: 'name=Checked',
+        }));
+        assert.equal(response.status, 303);
+        const target = new URL(response.headers.get('location')!, page);
+        assert.equal(target.origin, new URL(page).origin);
+        assert.equal(target.searchParams.has('part'), false);
+        assert.equal(target.hash, part === '#artboard-Main' ? '#artboard-Main' : '');
+        assert.equal(target.searchParams.get('open_artifacts_view'), expectedPreview);
+      }
+    } finally {
+      await server.close(opened.id);
+    }
   });
 
   it('keeps a viewer to looking', async () => {

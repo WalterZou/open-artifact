@@ -9,13 +9,16 @@
  */
 
 import type { ShareRole, ShareView } from '@openartifactsai/protocol';
-import { MoreHorizontal } from 'lucide-react';
-import { useContext, type ReactNode } from 'react';
+import { MoreHorizontal, QrCode } from 'lucide-react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { Button, IconButton, cn } from '@openartifactsai/ui';
 import { t } from '../../../../lib/i18n.ts';
+import { lanLink } from '../../../place.ts';
 import type { LinkLine } from '../../../../lib/share-targets.ts';
 import { copyShareLink } from '../../../actions.ts';
+import { useBoot, useShell } from '../../../store.ts';
 import { Circle, CopyButton, Label, LayersContext, LINK_TITLE, OutLink, PanelMenu, PILL, ROLE_ICON, ROLE_NOTE, ROW, type PanelMenuItem } from '../parts.tsx';
+import { ViewerQr } from '../QrCode.tsx';
 import type { ShareChange } from './People.tsx';
 
 /**
@@ -24,7 +27,14 @@ import type { ShareChange } from './People.tsx';
  */
 export function LinkRow({ role, view, change, copy }: { role: ShareRole; view: ShareView; change: ShareChange; copy?: ((role: ShareRole, url: string) => void) | undefined }) {
   const layers = useContext(LayersContext);
+  const boot = useBoot();
+  const reported = useShell((state) => state.place);
   const link = view.links[role];
+  const [qrOpen, setQrOpen] = useState(false);
+  const canShowQr = !view.cloud && view.lan === true && role === 'viewer' && link?.on === true && !!link.url;
+  useEffect(() => {
+    if (!canShowQr) setQrOpen(false);
+  }, [canShowQr]);
   if (!link) return null;
   const tailnet = view.lan && view.tailnet ? view.tailnet.links[role] : undefined;
   const items: PanelMenuItem[] = [
@@ -50,32 +60,50 @@ export function LinkRow({ role, view, change, copy }: { role: ShareRole; view: S
   ];
   const url = link.url ?? '';
   const opens = !view.cloud && !view.lan;
+  const place = boot.type === 'design' && reported ? reported : location.hash;
+  const qrUrl = canShowQr ? lanLink(url, boot.type, place, true) : '';
   return (
-    <div className={ROW} title={link.on ? link.url : undefined} data-share-link={role} data-share-standing="available">
-      <Circle dim={!link.on}>{ROLE_ICON[role]}</Circle>
-      <div className={cn('min-w-0 flex-1', !link.on && 'opacity-50')}>
-        <div className="truncate">{t(LINK_TITLE[role])}</div>
-        <div className="truncate text-xs text-fg-muted">{link.on ? t(ROLE_NOTE[role]) : t('linkOff')}</div>
+    <>
+      <div className={ROW} title={link.on ? link.url : undefined} data-share-link={role} data-share-standing="available">
+        <Circle dim={!link.on}>{ROLE_ICON[role]}</Circle>
+        <div className={cn('min-w-0 flex-1', !link.on && 'opacity-50')}>
+          <div className="truncate">{t(LINK_TITLE[role])}</div>
+          <div className="truncate text-xs text-fg-muted">{link.on ? t(ROLE_NOTE[role]) : t('linkOff')}</div>
+        </div>
+        {link.on ? (
+          <CopyButton
+            which={role}
+            url={url}
+            label={opens ? t('openNetworkCopy') : t('copyLink')}
+            onCopy={() => (copy ? copy(role, url) : void copyShareLink(role, url, opens))}
+          />
+        ) : (
+          <Button size="lg" variant="soft" className={PILL} onClick={() => void change({ links: { [role]: true } })}>
+            {t('turnOn')}
+          </Button>
+        )}
+        {canShowQr ? (
+          <IconButton
+            label={t(qrOpen ? 'hideQrCode' : 'showQrCode')}
+            title={t(qrOpen ? 'hideQrCode' : 'showQrCode')}
+            noTooltip
+            size="lg"
+            active={qrOpen}
+            aria-expanded={qrOpen}
+            data-share-qr-toggle=""
+            icon={<QrCode className="size-4" />}
+            onClick={() => setQrOpen(!qrOpen)}
+          />
+        ) : null}
+        {view.cloud?.canManage !== false && (
+          <PanelMenu
+            items={items}
+            trigger={<IconButton label={t('moreFor', { role: t(LINK_TITLE[role]) })} title={t('more')} noTooltip size="lg" icon={<MoreHorizontal className="size-4" />} />}
+          />
+        )}
       </div>
-      {link.on ? (
-        <CopyButton
-          which={role}
-          url={url}
-          label={opens ? t('openNetworkCopy') : t('copyLink')}
-          onCopy={() => (copy ? copy(role, url) : void copyShareLink(role, url, opens))}
-        />
-      ) : (
-        <Button size="lg" variant="soft" className={PILL} onClick={() => void change({ links: { [role]: true } })}>
-          {t('turnOn')}
-        </Button>
-      )}
-      {view.cloud?.canManage !== false && (
-        <PanelMenu
-          items={items}
-          trigger={<IconButton label={t('moreFor', { role: t(LINK_TITLE[role]) })} title={t('more')} noTooltip size="lg" icon={<MoreHorizontal className="size-4" />} />}
-        />
-      )}
-    </div>
+      {qrOpen && canShowQr && qrUrl ? <ViewerQr url={qrUrl} /> : null}
+    </>
   );
 }
 
