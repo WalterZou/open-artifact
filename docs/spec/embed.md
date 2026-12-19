@@ -76,6 +76,16 @@ and the `#comment-` prefix are reserved. `#view-inline` and `#view-pieces` selec
 opened at a card fragment in an outer iframe, the Shell adds `dashboard_view=part` to the editor URL. In a normal
 browser tab or an already open full editor, the fragment navigates within the dashboard.
 
+Design accepts the readable places `#page-<id>`, `#artboard-<name>` and `#play-<name>`, plus the older `#page=<id>`
+form. A page opens its first framed artboard in reading order; an artboard or play link names one artboard. Add
+`open_artifacts_view=inline` to select the read-only single-artboard preview: the Shell bar, canvas and editing tools
+are absent, prototype links navigate inside the preview, and `place` reports the resolved `#artboard-…` or
+`#play-…`. `#view-inline`, an outer embed (`open_artifacts_embed=1`) and a read-only card
+(`open_artifacts_card=read`) also select the preview; ordinary readable links still open the editor. In the preview,
+`goto("#artboard-…")`, `goto("#play-…")` and `goto("#page-…")` change the artboard; in the editor they select or
+play the same place. A LAN join link carries a Design fragment in `part` and repeats `open_artifacts_view=inline`
+for a viewer invitation so joining preserves the current artboard and preview.
+
 Motion accepts `#page-<id>`, `#version-<id>`, `#watch` and moments such as `#t2.5`. A page or version
 can include a moment or watch mode, as in `#version-vnight1-watch-t3`. A page link opens a cut from
 that group. The film reports its selected version and watch mode in `place`. The time in a link is a

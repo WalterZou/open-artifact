@@ -366,7 +366,8 @@ instead.
 
 - `slug` is the artifact's id (`art_…`), its `open-artifacts://artifact/<id>` address or its `/a/<id>` page on this
   computer or on the site. For one part, end it with `#` and the part's id: a page's `#name`, a deck's `#slide-2`, a dashboard card's
-  `#<id>`, a doc's heading. The whole artifact still loads, so a part hides nothing from the viewer. The form
+  `#<id>`, a doc's heading, a Design artboard's `#artboard-<name>`, a playable artboard's `#play-<name>` or a page's
+  `#page-<id>`. The whole artifact still loads, so a part hides nothing from the viewer. The form
   `{tool: 'render_artifact', input: {slug, input}}` (the tool-call form a page made elsewhere may use) works too.
 - The element is a `div` or a `section`. The embed draws its own frame, so give the element no border, padding,
   background or shadow. Its children show where the embed does not (blocked, or embeds not running here): a link or a
@@ -378,7 +379,9 @@ instead.
   Without a height or a reported one, the frame is 480px. The bottom 44px of the element is the embed's footer: the
   artifact's kind and title, and **Open**, which opens it in a new tab.
 - The person may edit it in the embed. To show it view-only, add `editable: false` beside `slug`: the embed then refuses
-  saves, votes and forms included, and an embedded page's `user.canEdit()` is `false`.
+  saves, votes and forms included, and an embedded page's `user.canEdit()` is `false`. An embedded Design always opens
+  its single-artboard read-only preview: the Shell bar, canvas and editing tools are hidden, prototype links still
+  navigate inside the embed, and `editable: false` uses the same restricted card.
 - An artifact made from a type matches the background behind the element, else the viewer's scheme; a page that is
   always light or always dark adds `theme: 'light'` or `'dark'`. An embedded page keeps its own colors.
 - `render(element, call)` never rejects: it resolves `{ status, reason, update(call), remove(), onStatus(fn),

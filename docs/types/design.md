@@ -10,6 +10,7 @@
 
 - **Infinite multi-page canvas**: Place multiple artboards side by side, organize them across up to 40 pages, add section titles, sticky notes, shapes, arrows, and freehand annotations.
 - **Live `.dc.html` artboards & interactive prototypes**: Artboards render real HTML/CSS/JS; interactive artboards (`is_interactive: true`) get a **Play** mode for click-through prototypes and live controls.
+- **Single-artboard read-only preview**: Open a page, artboard or playable artboard without the Shell bar, canvas or editing tools, and follow live file updates while prototypes run. This is also the phone-friendly view behind a LAN viewer link and its QR code.
 - **Test responsive layouts** in **Fill** at Phone (`390`), Tablet (`768`), `1024`, `1280`, `1440` or `1920` widths. Capture full-page screenshots at any width (1× or 2×).
 - **Direct visual editing & tweaks**: Retype copy inline, move/resize frames, adjust colors and text styles, and compare variations side by side.
 - **Design System integration**: Install a [Design System](design-system.md) to bind brand tokens to the editor's pickers and mount real UI components from the system's bundle (`window.<Ns>`). A component placed straight inside another is drawn as itself, with no box of its own, so the outer component's flex or grid lays it out like any child of its own.
@@ -45,6 +46,25 @@ The screen appears as soon as its file arrives. See the [working example](../../
 If your screens are all in Main, ask the agent to **split Main into screen files and keep the existing
 layout and behavior**. It can reuse the screen files and their positions. `check` warns when a board only
 imports the first board in `order` or an interactive board. The warning does not cause the check to fail.
+
+### Read-only single-artboard preview
+
+Add `open_artifacts_view=inline` to a Design address to show one artboard without the Shell bar, canvas or
+editor tools. Keep the usual place after it, such as
+`?open_artifacts_view=inline#artboard-main` or `#play-sign-in`; `#page-…`, `#page=…` and an address with no
+place also work. The first framed artboard in reading order is used when no artboard is named. The preview
+runs the same DC runtime in Play mode, follows prototype links and live changes to artboards and imports,
+and shows a clear missing-artboard, empty-page or empty-canvas state instead of falling back to the editor.
+
+Ordinary readable links such as `#artboard-main` still open the full editor and settle on their existing
+`#page=…` address. A framed embed (`open_artifacts_embed=1`) and a read-only card open the single-artboard
+preview automatically. Viewer invitations for a Design keep the current artboard in this preview; editor
+invitations still open the canvas.
+
+On this computer's trusted LAN, turn sharing on and choose the QR button beside the viewer link in **Share**.
+The phone opens the same read-only preview, and the QR is generated in the browser without sending the link
+to another service. Sharing uses plain HTTP, so treat the link as the permission and send it only to the
+person who should have it.
 
 ### Organize and edit a design
 

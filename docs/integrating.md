@@ -306,6 +306,12 @@ A dashboard can address a chart with a fragment such as `#traffic`. Opening a ca
 requests a read-only view. To keep the full editor, open the base address first and then use `goto(hash)`.
 See [embedding a view](integrating/embedding.md) for details.
 
+A Design can address an artboard with `#artboard-main` or a playing artboard with `#play-main`. Add
+`open_artifacts_view=inline` to show that one artboard read-only without the Shell bar, canvas or editor tools;
+the page stays phone-friendly, follows prototype links and live file changes, and reports the current artboard
+through `onPlace`. Ordinary readable links still open the editor. See
+[Design places and single-artboard previews](integrating/embedding.md#design-places-and-single-artboard-previews).
+
 Pass an `open` callback and say how you embed. The daemon then calls `host.open` instead of handing the agent a link,
 and your app shows the Shell page.
 
@@ -352,7 +358,8 @@ with no agent asking, call `oa.view(url)` (feature `view.open`). [Embedding](int
 list and a webview checklist; [embed reference](spec/embed.md) has every message.
 
 Save `onPlace` fragments by artifact. Passing the whole fragment to `goto` preserves the cut and
-watch mode of an embedded Motion film. Clear that artifact's saved place when the fragment is empty.
+watch mode of an embedded Motion film, a Design page or artboard, and the resolved preview place. Clear that
+artifact's saved place when the fragment is empty.
 
 - **What the person sees:** the page opens beside the chat; **Ask** goes to your session; thumbnails appear in the
   library.

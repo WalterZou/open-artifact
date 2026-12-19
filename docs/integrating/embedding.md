@@ -210,6 +210,25 @@ by a person who already has permission. The frame uses separate session storage 
 appears on pointer entry or focus and stays visible for pending changes. Use `?lang=fr-FR` to request a language
 for the editor. See [places and commands](../spec/embed.md).
 
+## Design places and single-artboard previews
+
+Opening `#artboard-main` or `#play-sign-in` shows the full Design editor at that artboard; `#page-<id>` opens the
+first framed artboard on a page. Keep the full fragment from `onPlace` and replay it with `goto(hash)`.
+
+For a read-only single-artboard view, put `open_artifacts_view=inline` on the Shell address and keep the place,
+for example `/a/<id>?open_artifacts_view=inline#artboard-main`. The preview hides the Shell bar, canvas and editing
+tools, fits the artboard to the viewport without changing its aspect ratio, follows prototype navigation and live
+file or import changes, and reports the artboard it shows through `onPlace`. It uses the same Design runtime and
+access rules as the editor. `goto("#artboard-…")`, `goto("#play-…")` and `goto("#page-…")` change the artboard in
+the preview and open that place in the editor.
+
+The `embed` capability (`embed.render(element, { slug, editable: false })`), an outer embed
+(`open_artifacts_embed=1`) and a read-only card (`open_artifacts_card=read`) enter this preview automatically;
+ordinary readable links still open the editor. A LAN viewer invitation keeps the current artboard and preview in
+its join link, so the person scans the QR code beside the viewer link in **Share** and lands on the same read-only
+view. The QR is drawn in the browser from the current link and makes no external request. See
+[places and commands](../spec/embed.md).
+
 ## Page context
 
 The person may select something on the page and then type in your chat. Read what they selected, as the owner session,

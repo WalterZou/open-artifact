@@ -52,6 +52,15 @@ Data 使用 `#<id>`，id 包含 1 到 128 个 ASCII 字母、数字或 `._~-` �
 `#view-inline` 和 `#view-pieces` 专供内嵌展示。外层 iframe 用卡片片段打开 Data 时，Shell 在编辑器地址中加上
 `dashboard_view=part`。普通浏览器标签页和已经加载的完整编辑器用片段在看板中定位。
 
+Design 接受可读位置 `#page-<id>`、`#artboard-<name>`、`#play-<name>`，以及旧的 `#page=<id>` 形式。页面位置
+打开阅读顺序中的第一块带框画板；画板或播放位置指定一块画板。在地址上加上 `open_artifacts_view=inline` 会选择
+单画板只读预览：不显示 Shell 顶栏、画布和编辑工具，原型链接在预览内跳转，`place` 报告解析后的
+`#artboard-…` 或 `#play-…`。`#view-inline`、外层嵌入（`open_artifacts_embed=1`）和只读卡片
+（`open_artifacts_card=read`）也会进入预览；普通的可读链接仍打开编辑器。预览中的
+`goto("#artboard-…")`、`goto("#play-…")` 和 `goto("#page-…")` 切换画板；编辑器中则选择或播放同一位置。
+局域网的加入链接把 Design 片段放在 `part`，查看者邀请同时保留 `open_artifacts_view=inline`，加入后仍在当前
+画板的预览中。
+
 Motion 可接收 `#page-<id>`、`#version-<id>`、`#watch` 和 `#t2.5` 这样的时刻。页面和版本链接还能带观看模式或时刻，例如 `#version-vnight1-watch-t3`。页面链接会打开组里的一个版本。影片通过 `place` 报告当前版本和观看模式。链接里的时刻只用于本次定位。回到原版并显示编辑工具时，`hash` 为空字符串，宿主应清除旧位置。
 
 `open_browser` 来自标题菜单里的“在浏览器中打开”（有 `caps.browser` 时才有）：在电脑的浏览器里打开 `url`。`url` 是 Shell 自己的地址，带上页面显示的位置（最后一次 `place`，没有就用地址自己的片段），去掉视图票据 `oa_view`。和 `open_external` 不同，未声明宿主也会收到它：它只带着你框入的地址，以及 `place` 本来就告诉你的位置。

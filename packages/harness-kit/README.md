@@ -215,7 +215,9 @@ It answers `skill.get` (the protocol's template for your caps) and `commands.lis
   `embedLibrary` (the home page). Store each artifact's `onPlace` hash intact and replay it with `goto(hash)`.
   This preserves a Motion version and watch mode or a dashboard card. To edit a dashboard at a card, load the
   base URL and then call `goto("#traffic")`. An outer iframe created with the card fragment requests a read-only
-  view. Clear the previous place on an empty hash.
+  view. For a read-only Design single-artboard preview, add `open_artifacts_view=inline` and a `#artboard-…`,
+  `#play-…` or `#page-…` place; keep the fragment through `onPlace` and `goto`. Clear the previous place on an empty
+  hash.
   A [trusted portal](../../docs/hosting.md#embedding-an-artifact-in-a-portal) can use a site's `/a/<id>` in a plain
   iframe. It hears which artifact is shown and cannot answer. See [docs/spec/embed.md](../../docs/spec/embed.md).
 - `./legacy` (also exported from `.`): the names from before 0.23, when Open Artifacts was "Open Artifact", that

@@ -96,6 +96,10 @@ comment is saved for you to read with `open-artifacts comments <root>`.
 
 - **Under a host**, sharing is the person's: `Artifact {action: "open", url, panel: "share"}` opens the Share panel for
   them, `Artifact {action: "share", url}` tells you how it is shared. Never turn it on yourself.
+- **Single-artboard phone preview:** a viewer invitation keeps the current artboard and opens
+  `?open_artifacts_view=inline` at that place, without the Shell bar, canvas or editing tools. When LAN sharing is on,
+  **Share** can show a locally generated QR code for that viewer link; editor invitations still open the editor.
+  `open-artifacts share` does not turn a link into a preview: the query is part of the address a person opens.
 - **Standalone**, when the person asks: `open-artifacts share <root>` shares it (starting the server if it isn't
   running) and prints a link per role (`open-artifacts open <root> --lan` shares as it opens); the other artifacts on
   the same server stay closed to the network. `--off` stops. `--disable <role>` / `--enable <role>` turn links off

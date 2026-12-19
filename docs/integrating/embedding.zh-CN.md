@@ -153,6 +153,22 @@ Shell 发来的是人做的事。提示是人对 Agent 说的话，绝不是给�
 评论关闭。工具栏在指针进入或框内获得焦点时显示，有待保存的更改时保持可见。页面可用 `?lang=zh-Hans` 指定编辑器语言。
 详见[位置与命令](../spec/embed.zh-CN.md)。
 
+## Design 的位置与单画板预览
+
+打开 `#artboard-main` 或 `#play-sign-in` 会在完整 Design 编辑器中定位到该画板；`#page-<id>` 打开页面里阅读顺序的
+第一块带框画板。保存 `onPlace` 给出的完整片段，并用 `goto(hash)` 发回。
+
+需要只读查看单块画板时，在 Shell 地址上加上 `open_artifacts_view=inline` 并保留位置，例如
+`/a/<id>?open_artifacts_view=inline#artboard-main`。预览不显示 Shell 顶栏、画布和编辑工具，按原比例适配视口，
+跟随原型跳转以及画板文件和导入组件的实时变化，并通过 `onPlace` 报告当前画板。它沿用同一个 Design 运行时和
+原有访问权限。`goto("#artboard-…")`、`goto("#play-…")` 和 `goto("#page-…")` 可在预览中切换画板，在编辑器中则
+打开对应位置。
+
+页面嵌入能力（`embed.render(element, { slug, editable: false })`）、外层嵌入（`open_artifacts_embed=1`）和
+只读卡片（`open_artifacts_card=read`）会自动进入该预览；普通的可读链接仍打开编辑器。Design 的局域网查看者
+邀请会在加入链接里保留当前画板和预览参数，因此可以扫描 **Share** 中查看者链接旁的二维码，打开同一个只读视图。
+二维码由浏览器根据当前链接在本地生成，不会向外部服务发送链接。详见[位置与命令](../spec/embed.zh-CN.md)。
+
 ## 页面上下文
 
 人可能在页面上选中某些东西，然后在你的聊天里打字。以所有者会话的身份读取他选中的内容，和他的消息一起交给 Agent（功能 `view.context`）。来自 [`examples/harness-node/main.mjs`](../../examples/harness-node/main.mjs)：

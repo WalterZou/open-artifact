@@ -24,6 +24,11 @@ rename leaves the HTML intact. Editing the page's `<title>` gives it a new name.
 On a Design page with many artboards, click a preview to load that artboard first.
 Turn on **Canvas FPS** in the zoom menu to check canvas redraws and the longest frame gap while panning or zooming.
 
+For a read-only single-artboard Design view, append `open_artifacts_view=inline` to its address with a
+`#artboard-…`, `#play-…` or `#page-…` place. It hides the Shell bar, canvas and editing tools, works in
+embeds and read-only cards, and is what a LAN viewer invitation and its QR code open. Ordinary readable
+links still enter the editor.
+
 In Design, use the floating toolbar to format text and **Properties → Tweaks** to preview effects on a selected element. You can zoom and pan while a prototype runs. In a [multi-screen prototype](types/design.md#multi-screen-prototypes), edit screens separately and play the whole flow from Main. Design also supports area comments that follow the reviewed part of a layout and tell your agent which elements were inside.
 
 In Design, Whiteboard, Slides, Sheets and Docs, pinching over the toolbar zooms the content by default, even in comment mode. The tools stay the same size.

@@ -173,6 +173,15 @@ When you add a page, add boards with
 its `page` id; when someone asks for "a new page", they usually mean a
 canvas page, not a new artboard.
 
+## Read-only preview
+
+This is an address mode, not another index field. On the editor `url`, add `open_artifacts_view=inline` and
+keep a place fragment: `#artboard-<name>`, `#play-<name>`, `#page-<id>` or the legacy `#page=<id>`. With no
+place, the first framed artboard in reading order is shown. The preview hides the Shell bar, canvas and editing
+tools, runs the same DC runtime in Play mode, follows prototype links and live file or import changes, and
+shows missing-artboard, empty-page or empty-canvas states. Framed embeds and read-only cards enter this preview
+automatically; ordinary readable links still open the editor.
+
 ## Using a design system
 
 Installing a system (its files under `project/ds/<folder>/`, its record in `designSystems`) and mounting

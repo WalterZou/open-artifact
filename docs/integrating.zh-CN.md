@@ -227,6 +227,11 @@ node examples/harness-node/main.mjs --workspace /tmp/demo --once
 数据看板可用 `#traffic` 这样的片段标记图表。在外层 iframe 中用带卡片片段的地址打开看板时，它会以只读方式展示卡片。
 需要完整编辑器时，先用不带片段的地址加载，再调用 `goto(hash)`。详见[嵌入指南](integrating/embedding.zh-CN.md)。
 
+Design 可用 `#artboard-main` 定位画板，或用 `#play-main` 定位正在播放的画板。在地址中加上
+`open_artifacts_view=inline` 后，只读展示这一块画板，不显示 Shell 顶栏、画布和编辑工具；页面适合手机查看，
+会跟随原型链接和文件实时变化，并通过 `onPlace` 报告当前画板。普通的可读链接仍打开编辑器。详见
+[Design 的位置与单画板预览](integrating/embedding.zh-CN.md#design-的位置与单画板预览)。
+
 传入 `open` 回调，并说明嵌入方式。之后 daemon 会调用 `host.open`，而不是把链接交给 Agent，由你的应用显示 Shell 页面。
 
 | 方式 | 加载什么 | 消息怎么走 | 适用于 |
@@ -257,7 +262,7 @@ const embed = embedArtifact(this.transport(request.view), {
 
 页面会告诉你人在哪里（`onPlace`）、选中了什么（`context()`，功能 `view.context`），并请你新建或打开会话（`onNewSession`、`onOpenSession`）。它也会说自己的保存状态（`onSaved`），这样关闭会丢失工作的视图前你的应用可以先问人；你的应用有标签页时，`switcher: true` 隐藏 Shell 自己的作品切换。`home: true` 让 Shell 顶栏最前面多一个回到你的作品库的首页按钮（它调用 `onClose`），代替关闭按钮；给了 `onOpenBrowser`，标题菜单里的“在浏览器中打开”会把地址交给你，在电脑的浏览器里打开，适合自己不开标签页的视图。要显示人在你的应用里挑的作品、没有 Agent 发起时，调用 `oa.view(url)`（功能 `view.open`）。[在你的界面里显示页面](integrating/embedding.zh-CN.md) 有完整列表和 webview 检查清单；[Embed 参考](spec/embed.zh-CN.md) 列出每条消息。
 
-按作品保存 `onPlace` 给出的位置片段。把完整片段传给 `goto`，就能保留嵌入的 Motion 影片所选的版本和观看模式。片段为空时，清除这份作品保存的位置。
+按作品保存 `onPlace` 给出的位置片段。把完整片段传给 `goto`，就能保留嵌入的 Motion 影片所选的版本和观看模式、Design 的页面或画板，以及解析后的预览位置。片段为空时，清除这份作品保存的位置。
 
 - **人看到什么：** 页面在聊天旁边打开；**Ask** 进入你的会话；作品库里出现缩略图。
 - **检查：** 你的 `open` 回调接下页面时，`main.mjs` 打印 `opened in-host`；你的视图只加载允许列表里的源。
