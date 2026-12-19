@@ -79,6 +79,13 @@ export const SLIDE_FRAGMENT = /^#slide-(?:~[A-Za-z0-9_-]{1,64}(?:\.only(?:\.[0-9
 export const INLINE_VIEW_FRAGMENT = '#view-inline';
 export const DASHBOARD_PIECES = '#view-pieces';
 
+/** Query parameter that asks a Design shell for its single-artboard read-only preview. */
+export const DESIGN_PREVIEW_PARAM = 'open_artifacts_view';
+/** The value of {@link DESIGN_PREVIEW_PARAM} that selects the Design preview. */
+export const DESIGN_PREVIEW_VALUE = 'inline';
+/** Query parameter of a LAN join link that carries the fragment through the name form. */
+export const DESIGN_SHARE_PART_PARAM = 'part';
+
 /** A dashboard card or tab. The two embedded view modes are never content ids. */
 export function isDashboardAnchor(hash: string): boolean {
   return hash !== INLINE_VIEW_FRAGMENT && hash !== DASHBOARD_PIECES && PAGE_FRAGMENT.test(hash);
@@ -95,6 +102,17 @@ export const BOARD_PAGE_FRAGMENT = /^#page-[a-z][a-z0-9]{0,23}$/;
 
 /** A readable place on a design canvas: `#page-<id>`, `#artboard-<name>` or `#play-<name>`, the name encoded. */
 export const DESIGN_PLACE_FRAGMENT = /^#(?:page|artboard|play)-[^=&#\s]{1,400}$/;
+
+/**
+ * A place a Design single-artboard preview can show: one of the readable places, the older `#page=<id>` form, the
+ * whole-design inline view, or `#view-inline`.
+ */
+export const DESIGN_PREVIEW_FRAGMENT = /^#(?:view-inline|(?:page|artboard|play)-[^=&#\s]{1,400}|page=[^\s&#]{1,400})$/;
+
+/** Whether `value` is a fragment the Design preview can show. */
+export function isDesignPreviewFragment(value: unknown): value is string {
+  return typeof value === 'string' && DESIGN_PREVIEW_FRAGMENT.test(value);
+}
 
 /** A moment of a motion film: `#t<seconds>`, or `#watch-t<seconds>` to watch from there. The film opens at it. */
 export const MOMENT_FRAGMENT = /^#(?:watch-)?t\d{1,6}(?:\.\d{1,3})?$/;
@@ -370,6 +388,8 @@ export type ChromeCommand =
   | { cmd: 'goto_board_page'; page: string }
   /** Open a Motion page, version, or moment named by a {@link FILM_PLACE_FRAGMENT}. */
   | { cmd: 'goto_moment'; hash: string }
+  /** A Design opens a page, artboard, playable artboard or its single-artboard preview. */
+  | { cmd: 'goto_design'; hash: string }
   /** A page or dashboard shows the view its fragment names ({@link PAGE_FRAGMENT}). */
   | { cmd: 'goto_anchor'; hash: string }
   /** Comment mode on or off; `tool` picks the mark tool it starts with, on a page that reports `comments.annotate`. */
@@ -581,6 +601,8 @@ export type SamplePermissionState = 'granted' | 'prompt' | 'denied';
 export type PageToShell =
   | { openArtifacts: 'sheet_page' | 'copy_sheet_link'; page: string | null }
   | { openArtifacts: 'design_page'; page: string | null }
+  /** The design's current readable place (`#page-…`, `#artboard-…`, `#play-…`, or `''` for none). */
+  | { openArtifacts: 'design_place'; hash: string }
   | { openArtifacts: 'doc_place'; hash: string }
   | { openArtifacts: 'current_slide'; hash: string }
   /** The view a page or dashboard shows, as its fragment ({@link PAGE_FRAGMENT}), or `''` for its start view. */

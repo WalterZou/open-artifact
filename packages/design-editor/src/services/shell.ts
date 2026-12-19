@@ -17,6 +17,7 @@ import { useComments, canComment } from './comments.ts';
 import { session } from './session.ts';
 import { collabChromeReport, handleCollabCommand, subscribeCollab } from './collab.ts';
 import { leadMember } from '../lib/selection.ts';
+import { currentDesignPlaceHash, showDesignPlace } from './page-link.ts';
 
 /** A page action the artifact menu lists. */
 type ChromeAction = NonNullable<ChromeReport['actions']>[number];
@@ -104,13 +105,29 @@ export function startShellBridge(): void {
   });
   report();
   shell.currentDesignPage(useView.getState().page);
+  let lastPlace: string | null = null;
+  const reportPlace = (): void => {
+    const place = currentDesignPlaceHash();
+    if (!place || place === lastPlace) return;
+    lastPlace = place;
+    shell.currentDesignPlace(place);
+  };
+  reportPlace();
   useAgent.subscribe(report);
-  useDocument.subscribe(report);
+  useDocument.subscribe((state, previous) => {
+    if (state.status !== previous.status || state.canvas !== previous.canvas) reportPlace();
+    report();
+  });
   subscribeCollab(report);
   // Not on every camera move: only what changes which artboards the tab exports.
   useView.subscribe((state, previous) => {
     if (state.page !== previous.page) shell.currentDesignPage(state.page);
-    if (state.selection !== previous.selection || state.page !== previous.page || state.mode !== previous.mode || state.focused !== previous.focused || state.focusedExportWidth !== previous.focusedExportWidth || state.toolbarTop !== previous.toolbarTop) report();
+    if (state.selection !== previous.selection || state.page !== previous.page || state.mode !== previous.mode
+      || state.focused !== previous.focused || state.playing !== previous.playing || state.screen?.file !== previous.screen?.file
+      || state.focusedExportWidth !== previous.focusedExportWidth || state.toolbarTop !== previous.toolbarTop) {
+      reportPlace();
+      report();
+    }
   });
   // The sync service merges remote changes live.
   shell.onFilesChanged(() => true);
@@ -119,6 +136,10 @@ export function startShellBridge(): void {
     if (command.cmd === 'action' && command.id === TOOLBAR_ACTION) {
       const view = useView.getState();
       view.setToolbarTop(!view.toolbarTop);
+      return;
+    }
+    if (command.cmd === 'goto_design') {
+      showDesignPlace(command.hash);
       return;
     }
     if (command.cmd === 'exports') return [];

@@ -254,7 +254,11 @@ describe('preboot helpers', () => {
     assert.equal(barHeight({ type: 'data' }, `${at}#monthly-2`, false), 48);
     assert.equal(barHeight({ type: 'data' }, `${at}#settings`, true), 48);
     assert.equal(barHeight({ type: 'slides' }, `${at}#view-inline`, false), 48, 'inline only when framed');
-    assert.equal(barHeight({ type: 'design' }, `${at}#view-inline`, true), 48);
+    assert.equal(barHeight({ type: 'design' }, `${at}#view-inline`, false), 0);
+    assert.equal(barHeight({ type: 'design' }, `${at}?open_artifacts_view=inline`, false), 0);
+    assert.equal(barHeight({ type: 'design' }, `${at}?open_artifacts_card=read`, false), 48);
+    assert.equal(barHeight({ type: 'design' }, `${at}?open_artifacts_card=read`, true), 0);
+    assert.equal(barHeight({ type: 'design' }, `${at}?open_artifacts_embed=1`, true), 0);
   });
 
   it('keeps the boot placeholder in index.html exactly once, and out of the inlined script', () => {

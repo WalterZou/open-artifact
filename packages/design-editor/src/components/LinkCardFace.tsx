@@ -6,6 +6,7 @@
 import { uiFormat, uiText } from '../i18n/locale.ts';
 import { AppWindow, ArrowUpRight, ChartLine, CirclePlay, NotebookText, Palette, Presentation, Shapes, Table2, type LucideIcon } from 'lucide-react';
 import type { CanvasNote, LinkKind } from '@openartifactsai/design-core';
+import { DESIGN_PREVIEW_PARAM, DESIGN_PREVIEW_VALUE } from '@openartifactsai/protocol';
 import { linkCardKind, linkCardSubtitle, linkCardTitle, linkWithoutQuery } from '../lib/link-card.ts';
 import { useDocument } from '../state/document.ts';
 import { useInlinePage, useLinkedArtifact } from '../services/linked-artifacts.ts';
@@ -60,6 +61,10 @@ export function InlineLink({ note }: { note: CanvasNote }) {
   const enabled = !readOnly && !note.locked && note.live?.editable === true;
   const url = new URL(page);
   if (!enabled && !url.hash && (known.type === 'slides' || known.type === 'data')) url.hash = 'view-inline';
+  if (!enabled && known.type === 'design') {
+    url.searchParams.set(DESIGN_PREVIEW_PARAM, DESIGN_PREVIEW_VALUE);
+    url.searchParams.set('open_artifacts_card', 'read');
+  }
   url.searchParams.set('toolbar', '0');
   url.searchParams.set('ask', '0');
   return (

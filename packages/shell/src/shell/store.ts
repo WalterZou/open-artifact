@@ -174,6 +174,8 @@ export interface ShellState {
   artifact: ArtifactDetail | null;
   /** What the page reports (chrome protocol). */
   report: ChromeReport;
+  /** The readable place the page reports, when it has one. */
+  place: string;
   rememberedChrome: RememberedChrome;
   /** The embedding host, once it said hello. */
   host: HostInfo | null;
@@ -238,6 +240,7 @@ export interface ShellActions {
   /** Merges a library answer (e.g. after `artifacts.update`) into the artifact. */
   mergeArtifact(patch: Partial<ArtifactDetail>): void;
   setReport(report: ChromeReport): void;
+  setPlace(place: string): void;
   setFrameLoading(): void;
   setHost(host: HostInfo | null): void;
   setLibrary(library: ArtifactView[] | null): void;
@@ -295,6 +298,7 @@ export const useShell = create<ShellState & ShellActions>()((set, get) => ({
   pageReady: false,
   artifact: null,
   report: {},
+  place: '',
   rememberedChrome: {},
   host: null,
   library: null,
@@ -327,7 +331,7 @@ export const useShell = create<ShellState & ShellActions>()((set, get) => ({
     return {
       boot, bootError: error, canRetry, bootGen: state.bootGen + 1,
       pageReady: !boot?.pending && (!boot?.page || !!boot.empty || !!boot.problem),
-      report: {}, rememberedChrome: boot && (boot.pending || (boot.page && !boot.empty && !boot.problem)) ? restoreSlots(boot.id) : {},
+      report: {}, place: '', rememberedChrome: boot && (boot.pending || (boot.page && !boot.empty && !boot.problem)) ? restoreSlots(boot.id) : {},
     };
   }),
   setFrameLoading: () => set({ report: {}, pageReady: false }),
@@ -355,6 +359,7 @@ export const useShell = create<ShellState & ShellActions>()((set, get) => ({
       ...(state.exportWanted && state.shareOpen && exportAllowed(state) && hasExportTab(report) && { shareTab: 'export', exportWanted: false }),
     };
   }),
+  setPlace: (place) => set({ place }),
   setHost: (host) => set({ host }),
   setLibrary: (library) => set({ library }),
   setBarHidden: (barHidden) => set({ barHidden }),

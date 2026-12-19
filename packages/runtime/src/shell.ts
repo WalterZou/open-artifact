@@ -83,6 +83,8 @@ export interface ShellConnection {
   currentSheetPage(page: string | null): void;
   copySheetLink(page: string): void;
   currentDesignPage(page: string | null): void;
+  /** The design's current readable place (`#page-…`, `#artboard-…`, `#play-…`, or `''` for none). */
+  currentDesignPlace(hash: string): void;
   currentDocPlace(hash: string): void;
   currentAnchor?(hash: string): void;
   copyDashboardLink?(hash: string): void;
@@ -297,6 +299,9 @@ export function connectShell(): ShellConnection | null {
     copySheetLink(page) { post({ openArtifacts: 'copy_sheet_link', page }); },
     currentDesignPage(page) {
       post({ openArtifacts: 'design_page', page });
+    },
+    currentDesignPlace(hash) {
+      post({ openArtifacts: 'design_place', hash });
     },
     currentDocPlace(hash) { post({ openArtifacts: 'doc_place', hash }); },
     currentSlide(hash) {

@@ -3,7 +3,7 @@
  * slide, a Docs tab or block, a sheet. Pure, so it runs under `node --test`.
  */
 
-import { BOARD_PAGE_FRAGMENT, isDashboardAnchor, DOC_FRAGMENT, ELEMENT_FRAGMENT, FILM_PLACE_FRAGMENT, GROUP_FRAGMENT, PAGE_FRAGMENT, SLIDE_FRAGMENT, type ChromeCommand, type PageToShell, type ShellBoot } from '@openartifactsai/protocol';
+import { BOARD_PAGE_FRAGMENT, isDashboardAnchor, DESIGN_PREVIEW_FRAGMENT, DESIGN_PREVIEW_PARAM, DESIGN_PREVIEW_VALUE, DESIGN_SHARE_PART_PARAM, DOC_FRAGMENT, ELEMENT_FRAGMENT, FILM_PLACE_FRAGMENT, GROUP_FRAGMENT, INLINE_VIEW_FRAGMENT, PAGE_FRAGMENT, SLIDE_FRAGMENT, type ChromeCommand, type PageToShell, type ShellBoot } from '@openartifactsai/protocol';
 import { designPlaceFragment, sheetPageFragment } from './model.ts';
 
 /** The fragment a page message reports as its place, or null when it reports none. */
@@ -17,6 +17,10 @@ export function placeOf(type: ShellBoot['type'], message: PageToShell): string |
       return type === 'sheets' && typeof message.page === 'string' && message.page ? '#' + new URLSearchParams({ page: message.page }).toString() : null;
     case 'film_place':
       return type === 'motion' && typeof message.hash === 'string' && (message.hash === '' || FILM_PLACE_FRAGMENT.test(message.hash))
+        ? message.hash
+        : null;
+    case 'design_place':
+      return type === 'design' && typeof message.hash === 'string' && (message.hash === '' || DESIGN_PREVIEW_FRAGMENT.test(message.hash))
         ? message.hash
         : null;
     case 'page_anchor':
@@ -43,6 +47,7 @@ export function gotoCommand(type: ShellBoot['type'], hash: unknown): ChromeComma
   if (type === 'docs') return DOC_FRAGMENT.test(hash) ? { cmd: 'goto_doc', hash } : null;
   if (acceptsAnchor(type, hash)) return { cmd: 'goto_anchor', hash };
   if (type === 'motion') return FILM_PLACE_FRAGMENT.test(hash) ? { cmd: 'goto_moment', hash } : null;
+  if (type === 'design') return DESIGN_PREVIEW_FRAGMENT.test(hash) ? { cmd: 'goto_design', hash } : null;
   if (type === 'sheets') {
     const page = new URLSearchParams(sheetPageFragment(hash).slice(1)).get('page');
     return page ? { cmd: 'goto_sheet', page } : null;
@@ -59,4 +64,21 @@ export function sharedPlace(type: ShellBoot['type'] | undefined, fragment: strin
   if (type === 'sheets') return sheetPageFragment(fragment);
   if (type === 'design') return designPlaceFragment(fragment);
   return type !== undefined && gotoCommand(type, fragment) !== null ? fragment : '';
+}
+
+/**
+ * A LAN join link that keeps a Design's place through `/s/<token>`. The fragment is carried in the query, since a
+ * browser does not send fragments to the join page and the name form's redirect drops it. Viewer links also ask for
+ * the single-artboard preview; editor and commenter links open the editor at that place.
+ */
+export function lanLink(url: string, type: ShellBoot['type'] | undefined, place: string, preview = false): string {
+  if (type !== 'design') return url + sharedPlace(type, place);
+  const at = new URL(url);
+  if (!/^\/s\/[A-Za-z0-9_-]{16,64}$/.test(at.pathname)) return url + sharedPlace(type, place);
+  const hash = sharedPlace('design', place);
+  if (hash) at.searchParams.set(DESIGN_SHARE_PART_PARAM, hash);
+  else if (preview) at.searchParams.set(DESIGN_SHARE_PART_PARAM, INLINE_VIEW_FRAGMENT);
+  if (preview) at.searchParams.set(DESIGN_PREVIEW_PARAM, DESIGN_PREVIEW_VALUE);
+  at.hash = '';
+  return at.href;
 }

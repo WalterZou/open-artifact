@@ -9,27 +9,53 @@ describe('inline view', () => {
   const dashboard = { id: 'sales', page: 'http://localhost:8001/', type: 'data' };
   const dashboardAddress = 'http://localhost:8100/a/sales';
 
-  it('is the inline view only for a deck or a dashboard framed by another page', () => {
+  it('is the inline view for a framed deck or dashboard, or a Design preview address', () => {
     assert.equal(inlineView(boot, address + '#view-inline', true), true);
     assert.equal(inlineView(dashboard, dashboardAddress + '#view-inline', true), true);
     assert.equal(inlineView(dashboard, dashboardAddress + '#view-inline', false), false);
     assert.equal(inlineView(dashboard, dashboardAddress, true), false);
     assert.equal(inlineView({ type: 'whiteboard' }, address + '#view-inline', true), false);
     assert.equal(inlineView(boot, address + '#view-inline', false), false);
-    assert.equal(inlineView({ type: 'design' }, address + '#view-inline', true), false);
     assert.equal(inlineView(boot, address + '#slide-~7', true), false);
+    const design = { type: 'design' };
+    assert.equal(inlineView(design, address + '?open_artifacts_view=inline#artboard-main', false), true);
+    assert.equal(inlineView(design, address + '#view-inline', false), true);
+    assert.equal(inlineView(design, address + '?open_artifacts_card=read#artboard-main', true), true);
+    assert.equal(inlineView(design, address + '?open_artifacts_card=read#artboard-main', false), false);
+    assert.equal(inlineView(design, address + '?open_artifacts_embed=1#artboard-main', true), true);
+    assert.equal(inlineView(design, address + '?open_artifacts_embed=1#artboard-main', false), false);
+    assert.equal(inlineView(design, address + '#artboard-main', true), false);
   });
 
-  it('hands the inline fragment to the page only when the Shell is framed', () => {
+  it('hands the inline fragment to the page only when the Shell is framed, including the Design preview query', () => {
     assert.equal(new URL(pageAddress(boot, address + '#view-inline', true)!).hash, '#view-inline');
     assert.equal(new URL(pageAddress(boot, address + '#view-inline')!).hash, '');
-    assert.equal(new URL(pageAddress({ ...boot, type: 'design' }, address + '#view-inline', true)!).hash, '');
     assert.equal(new URL(pageAddress(boot, address + '#slide-~7', true)!).hash, '#slide-~7');
     assert.equal(new URL(pageAddress(dashboard, dashboardAddress + '#view-inline', true)!).hash, '#view-inline');
     assert.equal(new URL(pageAddress(dashboard, dashboardAddress + '#view-inline')!).hash, '');
     // This is also a valid card id, but a slide's view parameters are not.
     assert.equal(new URL(pageAddress(dashboard, dashboardAddress + '#slide-~7', true)!).hash, '#slide-~7');
     assert.equal(new URL(pageAddress(dashboard, dashboardAddress + '#page=7', true)!).hash, '');
+    const design = { ...boot, type: 'design' };
+    const fromHash = new URL(pageAddress(design, address + '#view-inline')!);
+    assert.equal(fromHash.hash, '#view-inline');
+    assert.equal(fromHash.searchParams.get('open_artifacts_view'), 'inline');
+    const direct = new URL(pageAddress(design, address + '?open_artifacts_view=inline#artboard-main')!);
+    assert.equal(direct.hash, '#artboard-main');
+    assert.equal(direct.searchParams.get('open_artifacts_view'), 'inline');
+    const normal = new URL(pageAddress(design, address + '#artboard-main')!);
+    assert.equal(normal.hash, '#artboard-main');
+    assert.equal(normal.searchParams.has('open_artifacts_view'), false);
+    const card = new URL(pageAddress(design, address + '?open_artifacts_card=read#artboard-main', true)!);
+    assert.equal(card.hash, '#artboard-main');
+    assert.equal(card.searchParams.get('open_artifacts_card'), 'read');
+    assert.equal(card.searchParams.get('open_artifacts_view'), 'inline');
+    const directCard = new URL(pageAddress(design, address + '?open_artifacts_card=read#artboard-main')!);
+    assert.equal(directCard.searchParams.has('open_artifacts_card'), false);
+    assert.equal(directCard.searchParams.has('open_artifacts_view'), false);
+    const invalid = new URL(pageAddress(design, address + '?open_artifacts_view=inline#comment-1')!);
+    assert.equal(invalid.searchParams.get('open_artifacts_view'), 'inline');
+    assert.equal(invalid.hash, '');
   });
 });
 

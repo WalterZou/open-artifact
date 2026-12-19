@@ -50,6 +50,7 @@ import { copyShellLink, frameDenied } from './actions.ts';
 import {
   BOARD_PAGE_FRAGMENT,
   DESIGN_PLACE_FRAGMENT,
+  isDesignPreviewFragment,
   DOC_FRAGMENT,
   ELEMENT_FRAGMENT,
   FILM_PLACE_FRAGMENT,
@@ -468,6 +469,7 @@ function onPageMessage(message: PageToShell, event: MessageEvent): void {
   const reported = store.boot ? placeOf(store.boot.type, message) : null;
   if (reported !== null) {
     place = reported;
+    if (store.place !== reported) store.setPlace(reported);
     tellPlace();
   }
   switch (message.openArtifacts) {
@@ -540,9 +542,17 @@ function onPageMessage(message: PageToShell, event: MessageEvent): void {
       }
       break;
     case 'design_page':
-      if (store.boot?.type === 'design' && (message.page === null || typeof message.page === 'string')) {
+      if (store.boot?.type === 'design' && !inlineView(store.boot, location.href, embedded) && (message.page === null || typeof message.page === 'string')) {
         const hash = message.page ? '#' + new URLSearchParams({ page: message.page }).toString() : '';
         if (location.hash !== hash) history.replaceState(history.state, '', location.pathname + location.search + hash);
+      }
+      break;
+    case 'design_place':
+      if (store.boot?.type === 'design' && typeof message.hash === 'string' && isDesignPreviewFragment(message.hash)) {
+        const hash = message.hash;
+        if (inlineView(store.boot, location.href, embedded) && location.hash !== hash) {
+          history.replaceState(history.state, '', location.pathname + location.search + hash);
+        }
       }
       break;
     case 'doc_place':
@@ -806,6 +816,10 @@ export function startBridge(): () => void {
     if (useShell.getState().boot?.type === 'whiteboard' && BOARD_PAGE_FRAGMENT.test(location.hash)) command({ cmd: 'goto_board_page', page: location.hash.slice('#page-'.length) });
     if (acceptsAnchor(useShell.getState().boot?.type, location.hash)) command({ cmd: 'goto_anchor', hash: location.hash });
     if (useShell.getState().boot?.type === 'motion' && FILM_PLACE_FRAGMENT.test(location.hash)) command({ cmd: 'goto_moment', hash: location.hash });
+    if (useShell.getState().boot?.type === 'design') {
+      const cmd = gotoCommand('design', location.hash);
+      if (cmd) command(cmd);
+    }
   };
   window.addEventListener('hashchange', followPage);
   window.addEventListener('message', onMessage);

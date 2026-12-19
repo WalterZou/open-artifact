@@ -3,7 +3,7 @@
  * store, so it runs under `node --test`.
  */
 
-import { ASK_ATTACHMENT_MAX, BOARD_PAGE_FRAGMENT, DASHBOARD_PIECES, isDashboardAnchor, DESIGN_PLACE_FRAGMENT, ELEMENT_FRAGMENT, FILM_PLACE_FRAGMENT, GROUP_FRAGMENT, INLINE_VIEW_FRAGMENT, LEGACY_SHELL_PARAMS, PAGE_FRAGMENT, SLIDE_FRAGMENT, TAKE_OVER_OTHER_HOME, VIEW_TICKET_PARAM, adoptLegacyEnvelope, hostToShellOf, type ArtifactRequest, type RequestState, type SessionModelChoice, type SessionModelsResult } from '@openartifactsai/protocol';
+import { ASK_ATTACHMENT_MAX, BOARD_PAGE_FRAGMENT, DASHBOARD_PIECES, isDashboardAnchor, DESIGN_PLACE_FRAGMENT, DESIGN_PREVIEW_PARAM, DESIGN_PREVIEW_VALUE, ELEMENT_FRAGMENT, FILM_PLACE_FRAGMENT, GROUP_FRAGMENT, INLINE_VIEW_FRAGMENT, LEGACY_SHELL_PARAMS, PAGE_FRAGMENT, SLIDE_FRAGMENT, TAKE_OVER_OTHER_HOME, VIEW_TICKET_PARAM, adoptLegacyEnvelope, hostToShellOf, type ArtifactRequest, type RequestState, type SessionModelChoice, type SessionModelsResult } from '@openartifactsai/protocol';
 import {
   CHROME_PEER_KEY,
   FRAME_DENIED_REASONS,
@@ -480,6 +480,7 @@ export function designPageFragment(fragment: string): string {
 
 /** The shareable place of a Design canvas: a readable place link as it is, else the page in view. */
 export function designPlaceFragment(fragment: string): string {
+  if (fragment === INLINE_VIEW_FRAGMENT) return fragment;
   return DESIGN_PLACE_FRAGMENT.test(fragment) ? fragment : designPageFragment(fragment);
 }
 
@@ -496,12 +497,18 @@ export function sheetPageFragment(fragment: string): string {
 const INLINE_VIEW_TYPES: ReadonlySet<string> = new Set(['slides', 'data']);
 
 /**
- * A deck or a dashboard framed by another page at {@link INLINE_VIEW_FRAGMENT}: no bar, and the page shows the
- * read-only view.
+ * A deck or dashboard framed at {@link INLINE_VIEW_FRAGMENT}, or a Design in its single-artboard preview: no bar,
+ * and the page shows the read-only view. A Design preview also opens from an embed or a read-only card.
  */
 export function inlineView(boot: Pick<ShellBoot, 'type'>, shellHref: string, embedded: boolean): boolean {
-  if (!embedded || !INLINE_VIEW_TYPES.has(boot.type)) return false;
   const url = new URL(shellHref);
+  if (boot.type === 'design') {
+    return url.searchParams.get(DESIGN_PREVIEW_PARAM) === DESIGN_PREVIEW_VALUE
+      || url.hash === INLINE_VIEW_FRAGMENT
+      || (embedded && url.searchParams.get('open_artifacts_card') === 'read')
+      || (embedded && url.searchParams.get(SHELL_PARAMS.embed) === '1');
+  }
+  if (!embedded || !INLINE_VIEW_TYPES.has(boot.type)) return false;
   if (boot.type === 'data' && (url.hash === DASHBOARD_PIECES || isDashboardAnchor(url.hash))) return true;
   return url.hash === INLINE_VIEW_FRAGMENT || (boot.type === 'slides' && (
     ['#view-pieces', '#view-thumbnail', '#watch'].includes(url.hash) || url.searchParams.get('open_artifacts_card') === 'read'
@@ -532,7 +539,7 @@ export function pageAddress(boot: Pick<ShellBoot, 'page' | 'id'> & Partial<Pick<
       if (embedded && shell.searchParams.get('open_artifacts_card') === 'edit') at.searchParams.set('open_artifacts_card', 'edit');
       if (SLIDE_FRAGMENT.test(shell.hash)) at.hash = shell.hash;
     }
-    if (boot.type !== undefined && inlineView({ type: boot.type }, shell.href, embedded)) at.hash = shell.hash;
+    if (boot.type !== undefined && boot.type !== 'design' && inlineView({ type: boot.type }, shell.href, embedded)) at.hash = shell.hash;
     if (boot.type === 'data') {
       const language = shell.searchParams.get('lang');
       if (language !== null) at.searchParams.set('lang', language);
@@ -565,6 +572,7 @@ export function pageAddress(boot: Pick<ShellBoot, 'page' | 'id'> & Partial<Pick<
     if (boot.type === 'design') {
       const language = shell.searchParams.get('lang');
       if (language !== null) at.searchParams.set('lang', language);
+      if (inlineView({ type: boot.type }, shell.href, embedded)) at.searchParams.set(DESIGN_PREVIEW_PARAM, DESIGN_PREVIEW_VALUE);
       const hash = designPlaceFragment(shell.hash);
       if (hash) at.hash = hash;
     }

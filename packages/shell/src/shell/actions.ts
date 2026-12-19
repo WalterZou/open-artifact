@@ -40,7 +40,7 @@ import { expectRemoval } from './broker.ts';
 import { filesChanged, openExternal, renameInPage, toHost } from './bridge.ts';
 import { hostPickThumbnail, hostRename } from './details-host.ts';
 import { useShell, type WebShareState } from './store.ts';
-import { sharedPlace } from './place.ts';
+import { lanLink, sharedPlace } from './place.ts';
 import { onSampleUsed } from './usage-actions.ts';
 import { refreshShares, showSnapshotProgress } from './share-actions.ts';
 import { models as modelRoutes, modelsServed, onSiteModelEvent, siteModels, siteModelsLoaded } from '../lib/models-backend.ts';
@@ -475,8 +475,9 @@ let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 export async function copyShareLink(which: string, url: string, openNetwork = false): Promise<void> {
   const fragment = location.hash;
   const store = useShell.getState();
-  const page = which === 'page' ? '' : sharedPlace(store.boot?.type, fragment);
-  if (!(await copyText(url + page))) {
+  const place = store.boot?.type === 'design' && store.place ? store.place : fragment;
+  const address = which === 'page' ? url : lanLink(url, store.boot?.type, place, which === 'viewer');
+  if (!(await copyText(address))) {
     errorToast(t('linkNotCopied'));
     return;
   }

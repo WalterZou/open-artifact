@@ -30,11 +30,11 @@ export function pageInAddress(): string | null {
  * and the artboard selected (or playing) and in view. Returns whether it did.
  * A link to an artboard that is not on the canvas says so.
  */
-export function openPlaceInAddress(): boolean {
+export function openPlaceInAddress(hash = location.hash): boolean {
   const { canvas } = useDocument.getState();
-  const place = placeFromHash(location.hash, canvas);
+  const place = placeFromHash(hash, canvas);
   if (!place) {
-    if (namesMissingArtboard(location.hash, canvas)) toast.add({ title: uiText('Couldn\u2019t find that artboard. It may have been deleted.') });
+    if (namesMissingArtboard(hash, canvas)) toast.add({ title: uiText('Couldn\u2019t find that artboard. It may have been deleted.') });
     return false;
   }
   const view = useView.getState();
@@ -60,6 +60,20 @@ export function openPlaceInAddress(): boolean {
   if (pendingFit.current) pendingFit.boards = [place.path];
   else zoomToBoards([place.path]);
   return true;
+}
+
+/** Shows a place a host sent (`#page-…`, `#artboard-…`, `#play-…`, or `#page=…`), if it belongs to this canvas. */
+export function showDesignPlace(hash: string): void {
+  if (hash === '#view-inline') return;
+  const page = pageFromHash(hash);
+  if (page) {
+    if (!exists(page)) return;
+    const view = useView.getState();
+    if (view.mode === 'focused') view.focus(null);
+    view.setPage(page);
+    return;
+  }
+  openPlaceInAddress(hash);
 }
 
 let started = false;
@@ -131,6 +145,19 @@ export function currentArtboard(): { path: string; play: boolean } | null {
   if (selectedNotesOf(selection).length) return null;
   const files = new Set([...selectedBoardsOf(selection), ...elementGroupsOf(selection).map((group) => group.board)]);
   return files.size === 1 ? { path: [...files][0]!, play: false } : null;
+}
+
+/** The current readable place of the canvas, for the Shell and host protocol. */
+export function currentDesignPlaceHash(): string {
+  const { canvas, status } = useDocument.getState();
+  if (status !== 'ready') return '';
+  const view = useView.getState();
+  const screen = view.screen?.file;
+  if (screen && canvas.boards[screen]) return artboardFragment(screen, canvas, 'play');
+  const board = currentArtboard();
+  if (board && canvas.boards[board.path]) return artboardFragment(board.path, canvas, board.play ? 'play' : 'artboard');
+  const page = linkablePage();
+  return page ? `#page-${encodeURIComponent(page)}` : '';
 }
 
 /** ⌥⌘L: copies a link to where you are, the artboard you are on (see {@link currentArtboard}) or else the page. */
