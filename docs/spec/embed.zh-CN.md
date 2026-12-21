@@ -46,18 +46,21 @@
 | `model_use` | `artifact`、`source`、`running`、`calls`、`tokens`（或 `null`）、`approx` | 是 |
 | `model_notice` | `artifact`、`source`、`scope`（`type` 或 `all`） | 是 |
 
-`place` 在 `shell_ready` 之后、位置每次变化时、以及作为对 `goto` 的回答发送。位置是各类型自己的片段：一页幻灯片（`#slide-…`）、文档里的一个标题、表格的一个工作表（`#page=…`）、白板上的一个元素（`#element=…`）、设计画布的一个页面或正在运行的一屏（`#page=…`、`#play-…`），页面则是它当前显示的视图的 `#名字`（字母、数字和 `._~-`；不能是 `#comment-…`，也不能是 Shell 自己用的 `#sidebar`、`#settings`、`#customize`、`#upgrade`、`#downloads`）。`saved` 在 `host_hello` 之后、页面的保存状态或 `leaveLosesWork` 每次变化时发送；页面还没报告、或正在加载另一个页面时 `state` 是 `null`。`leaveLosesWork: true` 表示现在关闭会丢失工作：关闭视图前先问人。旧版 Shell 不发 `saved`。
+`place` 在 `shell_ready` 之后、位置每次变化时、以及作为对 `goto` 的回答发送。位置是各类型自己的片段：一页幻灯片（`#slide-…`）、文档里的一个标题、表格的一个工作表（`#page=…`）、白板上的一个元素（`#element=…`）、设计画布的一个页面、正在运行的一屏或预览（`#page=…`、`#play-…`、`#preview-…`），页面则是它当前显示的视图的 `#名字`（字母、数字和 `._~-`；不能是 `#comment-…`，也不能是 Shell 自己用的 `#sidebar`、`#settings`、`#customize`、`#upgrade`、`#downloads`）。`saved` 在 `host_hello` 之后、页面的保存状态或 `leaveLosesWork` 每次变化时发送；页面还没报告、或正在加载另一个页面时 `state` 是 `null`。`leaveLosesWork: true` 表示现在关闭会丢失工作：关闭视图前先问人。旧版 Shell 不发 `saved`。
 
 Data 使用 `#<id>`，id 包含 1 到 128 个 ASCII 字母、数字或 `._~-` 中的字符。保留上述 Shell 片段和 `#comment-` 前缀。
 `#view-inline` 和 `#view-pieces` 专供内嵌展示。外层 iframe 用卡片片段打开 Data 时，Shell 在编辑器地址中加上
 `dashboard_view=part`。普通浏览器标签页和已经加载的完整编辑器用片段在看板中定位。
 
-Design 接收 `#page=<id>` 和 `#page-<id>`（画布的一个页面）、`#artboard-<name>` 和 `#play-<name>`（一块画板，名字和编辑器
-自己的链接一致）。显示画布时报告 `#page=<id>`，在 Prototype 视图里运行某一屏时报告 `#play-<name>`。外层 iframe 用
-`#artboard-<name>` 或 `#play-<name>` 打开 Design 时，Shell 隐藏顶栏，并在编辑器地址中加上 `design_view=part`：编辑器只显示
-这一块画板，只读。可交互画板会运行并报告 `#play-<name>`，跟着它的链接切到的那一屏；其他画板报告 `#artboard-<name>`。
-在这里 `goto` 到另一块画板就切过去，`goto` 到页面或画布上没有的画板则不动，并再发一次当前位置。普通浏览器标签页和
-已经加载的完整编辑器用这些片段在画布中定位。
+Design 接收 `#page=<id>` 和 `#page-<id>`（画布的一个页面），以及 `#artboard-<name>`、`#play-<name>` 和
+`#preview-<name>`（一块画板，名字和编辑器自己的链接一致）。显示画布时报告 `#page=<id>`，在 Prototype 视图里运行某一屏时
+报告 `#play-<name>`。外层 iframe 用 `#artboard-<name>` 或 `#play-<name>` 打开 Design 时，Shell 隐藏顶栏，并在编辑器地址中
+加上 `design_view=part`：编辑器只显示这一块画板，只读。可交互画板会运行并报告 `#play-<name>`，跟着它的链接切到的那一屏；
+其他画板报告 `#artboard-<name>`。`#preview-<name>` 在顶层和 iframe 里都要求同样的视图：Shell 隐藏顶栏，编辑器不再显示画布和
+工具栏；可交互画板会运行，点链接切到另一块画板后仍报告 `#preview-<name>`，其他画板静态显示。携带位置的只读邀请链接及局域网
+二维码在单块画板上使用 `#preview-<name>`，评论者和编辑者邀请仍保留原位置。在这里 `goto` 到另一块画板就切过去，`goto` 到页面或
+画布上没有的画板则不动，并再发一次当前位置。普通浏览器标签页和已经加载的完整编辑器用 `#artboard-`、`#play-` 和页面片段
+在画布中定位。
 
 Motion 可接收 `#page-<id>`、`#version-<id>`、`#watch` 和 `#t2.5` 这样的时刻。页面和版本链接还能带观看模式或时刻，例如 `#version-vnight1-watch-t3`。页面链接会打开组里的一个版本。影片通过 `place` 报告当前版本和观看模式。链接里的时刻只用于本次定位。回到原版并显示编辑工具时，`hash` 为空字符串，宿主应清除旧位置。
 

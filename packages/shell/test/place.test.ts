@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { gotoCommand, placeOf, sharedPlace } from '../src/shell/place.ts';
+import { gotoCommand, invitationAddressFor, invitationPlace, placeOf, sharedPlace } from '../src/shell/place.ts';
 
 describe('the place the host is told about', () => {
   it('takes the place a page reports for its own type', () => {
@@ -66,7 +66,7 @@ describe('the place the host is told about', () => {
   it('takes a design canvas\'s page, playing screen or framed artboard, and sends one back', () => {
     assert.equal(placeOf('design', { openArtifacts: 'design_page', page: 'review' }), '#page=review');
     assert.equal(placeOf('design', { openArtifacts: 'design_page', page: null }), '');
-    for (const hash of ['#play-phone', '#artboard-screens-sign-in', '#page-review']) {
+    for (const hash of ['#play-phone', '#artboard-screens-sign-in', '#preview-phone', '#page-review']) {
       assert.equal(placeOf('design', { openArtifacts: 'design_page', page: 'review', hash }), hash);
       assert.deepEqual(gotoCommand('design', hash), { cmd: 'goto_design', hash });
       assert.equal(sharedPlace('design', hash), hash);
@@ -85,6 +85,7 @@ describe('the place the host is told about', () => {
     assert.equal(gotoCommand('design', '#slide-~7'), null);
     assert.equal(gotoCommand('design', '#page='), null);
     assert.equal(gotoCommand('design', '#artboard-a=b'), null);
+    assert.equal(gotoCommand('design', '#preview-a=b'), null);
     assert.equal(gotoCommand('whiteboard', '#element=..'), null);
     assert.equal(gotoCommand('whiteboard', '#element=a b'), null);
     assert.equal(gotoCommand('slides', '#element=e1'), null);
@@ -103,6 +104,7 @@ describe('the place a copied link carries', () => {
     assert.equal(sharedPlace('motion', '#watch-t3'), '#watch-t3');
     assert.equal(sharedPlace('page', '#pricing'), '#pricing');
     assert.equal(sharedPlace('design', '#artboard-Main'), '#artboard-Main');
+    assert.equal(sharedPlace('design', '#preview-Main'), '#preview-Main');
     assert.equal(sharedPlace('sheets', '#page=Budget+2'), '#page=Budget+2');
   });
 
@@ -113,6 +115,30 @@ describe('the place a copied link carries', () => {
     assert.equal(sharedPlace('slides', '#element=e12'), '');
     assert.equal(sharedPlace('page', '#comment-c1'), '');
     assert.equal(sharedPlace(undefined, '#slide-~7'), '');
+  });
+
+  it('opens a viewer invitation to one design artboard as a clean preview', () => {
+    assert.equal(invitationPlace('design', '#artboard-phone', 'viewer'), '#preview-phone');
+    assert.equal(invitationPlace('design', '#play-phone', 'viewer'), '#preview-phone');
+    assert.equal(invitationPlace('design', '#preview-phone', 'viewer'), '#preview-phone');
+    assert.equal(invitationPlace('design', '#artboard-phone', 'cloud:viewer'), '#preview-phone');
+    for (const role of ['commenter', 'editor', 'cloud:commenter', 'cloud:editor']) {
+      assert.equal(invitationPlace('design', '#play-phone', role), '#play-phone', role);
+      assert.equal(invitationPlace('design', '#artboard-phone', role), '#artboard-phone', role);
+      assert.equal(invitationPlace('design', '#preview-phone', role), '#preview-phone', role);
+    }
+    assert.equal(invitationPlace('design', '#page=review', 'viewer'), '#page=review');
+    assert.equal(invitationPlace('slides', '#slide-~7', 'viewer'), '#slide-~7');
+    assert.equal(invitationPlace('design', '#comment-1', 'viewer'), '');
+    assert.equal(
+      invitationAddressFor('viewer', 'http://192.0.2.1:8000/s/viewer', 'design', '#play-phone'),
+      'http://192.0.2.1:8000/s/viewer#preview-phone',
+    );
+    assert.equal(
+      invitationAddressFor('commenter', 'http://192.0.2.1:8000/s/commenter', 'design', '#play-phone'),
+      'http://192.0.2.1:8000/s/commenter#play-phone',
+    );
+    assert.equal(invitationAddressFor('page', 'http://192.0.2.1:8000/a/art_1#preview-phone', 'design', '#play-phone'), 'http://192.0.2.1:8000/a/art_1#preview-phone');
   });
 });
 

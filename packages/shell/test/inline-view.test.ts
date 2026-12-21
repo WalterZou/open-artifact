@@ -64,9 +64,21 @@ it('shows a design canvas framed at one artboard as that artboard alone', () => 
     assert.equal(top.hash, hash, 'opened top level, the editor still opens the place');
     assert.equal(top.searchParams.has('design_view'), false);
   }
+  // A preview link opens one artboard alone without editor or Shell chrome, even top level (a phone QR).
+  for (const hash of ['#preview-phone', '#preview-screens%2FSign%20in.dc.html']) {
+    assert.equal(inlineView(boot, shell + hash, true), true, hash);
+    assert.equal(inlineView(boot, shell + hash, false), true, hash);
+    for (const embedded of [true, false]) {
+      const page = new URL(pageAddress(boot, shell + hash, embedded)!);
+      assert.equal(page.hash, hash, hash);
+      assert.equal(page.searchParams.get('design_view'), 'part', hash);
+    }
+  }
   // A page, or no place, keeps the whole canvas.
-  for (const hash of ['', '#page-review', '#page=review', '#artboard-', '#artboard-a=b']) {
+  for (const hash of ['', '#page-review', '#page=review', '#artboard-', '#artboard-a=b', '#preview-', '#preview-a=b']) {
     assert.equal(inlineView(boot, shell + hash, true), false, hash);
     assert.equal(new URL(pageAddress(boot, shell + hash, true)!).searchParams.has('design_view'), false, hash);
+    assert.equal(inlineView(boot, shell + hash, false), false, hash);
+    assert.equal(new URL(pageAddress(boot, shell + hash, false)!).searchParams.has('design_view'), false, hash);
   }
 });

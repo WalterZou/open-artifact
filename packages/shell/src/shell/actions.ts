@@ -40,7 +40,7 @@ import { expectRemoval } from './broker.ts';
 import { filesChanged, openExternal, renameInPage, toHost } from './bridge.ts';
 import { hostPickThumbnail, hostRename } from './details-host.ts';
 import { useShell, type WebShareState } from './store.ts';
-import { sharedPlace } from './place.ts';
+import { invitationAddressFor, sharedPlace } from './place.ts';
 import { onSampleUsed } from './usage-actions.ts';
 import { refreshShares, showSnapshotProgress } from './share-actions.ts';
 import { models as modelRoutes, modelsServed, onSiteModelEvent, siteModels, siteModelsLoaded } from '../lib/models-backend.ts';
@@ -470,7 +470,7 @@ let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** The address a copied invitation carries: the link and, but for the artifact's own address (`page`), the place in view. */
 export function invitationAddress(which: string, url: string): string {
-  return which === 'page' ? url : url + sharedPlace(useShell.getState().boot?.type, location.hash);
+  return invitationAddressFor(which, url, useShell.getState().boot?.type, location.hash);
 }
 
 /**

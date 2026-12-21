@@ -68,3 +68,20 @@ export function sharedPlace(type: ShellBoot['type'] | undefined, fragment: strin
   if (type === 'design') return designPlaceFragment(fragment);
   return type !== undefined && gotoCommand(type, fragment) !== null ? fragment : '';
 }
+
+/**
+ * The place an invitation carries: the current place, except a viewer invitation to one design artboard opens a clean
+ * preview (`#preview-<name>`) rather than the editor. Other roles, other types and pages keep their place.
+ */
+export function invitationPlace(type: ShellBoot['type'] | undefined, fragment: string, which: string): string {
+  const place = sharedPlace(type, fragment);
+  const role = which.slice(which.lastIndexOf(':') + 1);
+  if (type !== 'design' || role !== 'viewer') return place;
+  const named = /^#(?:artboard|play)-(.+)$/.exec(place);
+  return named ? `#preview-${named[1]}` : place;
+}
+
+/** The address a copied invitation carries, for the place it should open. */
+export function invitationAddressFor(which: string, url: string, type: ShellBoot['type'] | undefined, fragment: string): string {
+  return which === 'page' ? url : url + invitationPlace(type, fragment, which);
+}

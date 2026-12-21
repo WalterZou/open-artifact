@@ -1428,6 +1428,9 @@ when its controller is released, another replaces it or the page reloads.
   `goto_design`, which the editor opens (`gotoAddress`) before writing its address again. Framed at an artboard
   (`DESIGN_PART_FRAGMENT`), the Shell hides its bar and adds `design_view=part`: the editor shows that artboard alone
   (`components/PartView.tsx`, `services/part-view.ts`), read-only, and reports it as `design_page`'s `hash`.
+  `#preview-<name>` (`DESIGN_PREVIEW_FRAGMENT`) asks for the same part view at the top level or in a frame, and its
+  prototype links keep the `#preview-` fragment. A viewer invitation that carries one artboard uses that preview link;
+  commenter and editor invitations keep their editable or commentable place.
 - **Embeds in a page** (`use('embed')`, on this computer and on a site): the runtime (`frame/client/runtime.ts`) asks `embed.resolve`
   through the inner shell, which answers `snapshot`, `nested` (its own address has `open_artifacts_embed=1`) and
   `unsupported` (no outer Shell it speaks to) itself and hands the rest to the frame core: `FrameEnv.embeds` (on this

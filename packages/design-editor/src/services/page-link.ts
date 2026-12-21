@@ -40,7 +40,7 @@ export function openPlaceInAddress(): boolean {
   return openPlace(location.hash);
 }
 
-/** Opens a readable place link (`#page-…`, `#artboard-…`, `#play-…`) as {@link openPlaceInAddress} does. */
+/** Opens a readable place link (`#page-…`, `#artboard-…`, `#play-…`, `#preview-…`) as {@link openPlaceInAddress} does. */
 export function openPlace(hash: string): boolean {
   const { canvas } = useDocument.getState();
   const place = placeFromHash(hash, canvas);
@@ -50,18 +50,19 @@ export function openPlace(hash: string): boolean {
   }
   const view = useView.getState();
   const page = place.kind === 'page' ? place.page : pageOf(canvas, canvas.boards[place.path]!);
-  if (place.kind === 'play' && playsInPrototype(canvas.boards[place.path]!, !useDocument.getState().readOnly)) {
+  const playing = place.kind === 'play' || place.kind === 'preview';
+  if (playing && playsInPrototype(canvas.boards[place.path]!, !useDocument.getState().readOnly)) {
     openScreen(place.path);
     return true;
   }
   if (view.mode === 'focused') view.focus(null);
   view.setPage(page);
   if (place.kind === 'page') return true;
-  if (place.kind === 'artboard') view.select({ kind: 'objects', boards: [place.path], notes: [] });
+  if (place.kind === 'artboard' || place.kind === 'preview') view.select({ kind: 'objects', boards: [place.path], notes: [] });
   // The canvas frames the artboard, also behind the full window it plays in.
   if (pendingFit.current) pendingFit.boards = [place.path];
   else zoomToBoards([place.path]);
-  if (place.kind === 'play') useView.getState().focus(place.path);
+  if (playing) useView.getState().focus(place.path);
   return true;
 }
 
@@ -177,8 +178,8 @@ export const PAGE_LINK_FAILED = uiText('The link couldn\u2019t be copied. Try ag
 export const ARTBOARD_LINK_ONE = uiText('Select just one artboard to copy a link to it.');
 
 /**
- * Copies a link to a place on the canvas (`#page-…`, `#artboard-…`, `#play-…`): in the Shell, the Shell copies the
- * link it gives out for this canvas (and says so); elsewhere, this page's address with the place.
+ * Copies a link to a place on the canvas (`#page-…`, `#artboard-…`, `#play-…`, `#preview-…`): in the Shell, the Shell
+ * copies the link it gives out for this canvas (and says so); elsewhere, this page's address with the place.
  */
 async function copyPlaceLink(hash: string): Promise<void> {
   const shell = maybeSession()?.shell ?? null;

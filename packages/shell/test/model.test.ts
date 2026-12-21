@@ -163,7 +163,9 @@ describe('shell model', () => {
   });
 
   it('keeps a design place link in a link given out, and only the page of any other fragment', () => {
-    for (const hash of ['#page-review', '#page-Page%201', '#artboard-screens-sign-in', '#play-main']) assert.equal(designPlaceFragment(hash), hash);
+    for (const hash of ['#page-review', '#page-Page%201', '#artboard-screens-sign-in', '#play-main', '#preview-main']) {
+      assert.equal(designPlaceFragment(hash), hash);
+    }
     assert.equal(designPlaceFragment('#page=review'), '#page=review');
     assert.equal(designPlaceFragment('#page=review&x=1'), '#page=review');
     assert.equal(designPlaceFragment('#artboard-a=b'), '');
@@ -173,6 +175,7 @@ describe('shell model', () => {
   it('puts in its address the artboard a design shows on its own, else the page it shows', () => {
     assert.equal(designShownFragment('review', '#play-main'), '#play-main');
     assert.equal(designShownFragment('review', '#play-screens%2FSign%20In.dc.html'), '#play-screens%2FSign%20In.dc.html');
+    assert.equal(designShownFragment('review', '#preview-main'), '#preview-main');
     assert.equal(designShownFragment('review', undefined), '#page=review');
     assert.equal(designShownFragment('Page 1', undefined), '#page=Page+1');
     assert.equal(designShownFragment(null, undefined), '');

@@ -1,11 +1,12 @@
 /**
- * The part view: a canvas framed by another page at one artboard (`#artboard-<name>` or `#play-<name>`) shows that
- * artboard alone, read-only. The Shell asks for it with `design_view=part` in this page's address. An interactive
- * artboard plays (its links reach other artboards); any other is shown still. A link that names no artboard leaves the
- * canvas as it is. Pure, so it runs under `node --test`.
+ * The part view: one artboard alone, read-only. A canvas framed by another page at `#artboard-<name>` or `#play-<name>`
+ * is asked for with `design_view=part` in this page's address. A `#preview-<name>` link asks for the same view at the
+ * top level or in a frame, without the editor or Shell chrome. An interactive artboard plays (its links reach other
+ * artboards); any other is shown still. A link that names no artboard leaves the canvas as it is. Pure, so it runs
+ * under `node --test`.
  */
 
-import { DESIGN_PART_FRAGMENT } from '@openartifactsai/protocol';
+import { DESIGN_PART_FRAGMENT, DESIGN_PREVIEW_FRAGMENT } from '@openartifactsai/protocol';
 import { artboardFragment, placeFromHash, type PlaceIndex } from './place-link.ts';
 
 /** The address parameter the Shell adds for the part view. */
@@ -17,8 +18,12 @@ export interface PartViewWindow {
   readonly location: { readonly hash: string; readonly search: string };
 }
 
-/** Whether this page was asked for the part view: in a frame, with `design_view=part`, at one artboard. */
+/**
+ * Whether this page was asked for the part view: a preview link (top level or framed), or a framed page with
+ * `design_view=part` at one artboard.
+ */
 export function readPartView(win: PartViewWindow): boolean {
+  if (DESIGN_PREVIEW_FRAGMENT.test(win.location.hash)) return true;
   if (win.parent === win) return false;
   return new URLSearchParams(win.location.search).get(PART_VIEW_PARAM) === 'part' && DESIGN_PART_FRAGMENT.test(win.location.hash);
 }
@@ -38,18 +43,22 @@ export function partPlays(entry: PartBoard): boolean {
 export interface PartShown {
   path: string;
   play: boolean;
+  preview: boolean;
 }
 
 /** The artboard a fragment shows in the part view, or `null` (no artboard link, nothing there, or more than one). */
 export function partOf(hash: string, index: PlaceIndex & { boards: Readonly<Record<string, PartBoard>> }): PartShown | null {
   const place = placeFromHash(hash, index);
   if (!place || place.kind === 'page') return null;
-  return { path: place.path, play: partPlays(index.boards[place.path]!) };
+  return { path: place.path, play: partPlays(index.boards[place.path]!), preview: place.kind === 'preview' };
 }
 
-/** The fragment the part view reports for what it shows: `#play-<name>` while it plays, else `#artboard-<name>`. */
+/**
+ * The fragment the part view reports for what it shows: `#preview-<name>` in a preview, else `#play-<name>` while it
+ * plays, else `#artboard-<name>`.
+ */
 export function partFragment(shown: PartShown, index: PlaceIndex): string {
-  return artboardFragment(shown.path, index, shown.play ? 'play' : 'artboard');
+  return artboardFragment(shown.path, index, shown.preview ? 'preview' : shown.play ? 'play' : 'artboard');
 }
 
 interface Size {

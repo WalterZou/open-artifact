@@ -36,7 +36,7 @@ export function onPartPlace(listener: (hash: string) => void): () => void {
 
 function show(next: PartShown): void {
   const { shown } = usePart.getState();
-  if (shown?.path !== next.path || shown.play !== next.play) usePart.setState({ shown: next });
+  if (shown?.path !== next.path || shown.play !== next.play || shown.preview !== next.preview) usePart.setState({ shown: next });
   const hash = partPlace();
   if (hash) for (const listener of listeners) listener(hash);
 }
@@ -59,7 +59,7 @@ export function startPartView(): boolean {
 export function gotoPart(hash: string): boolean {
   const shown = partOf(hash, useDocument.getState().canvas);
   const current = usePart.getState().shown;
-  if (shown) show(shown);
+  if (shown) show({ ...shown, preview: shown.preview || current?.preview === true });
   else if (current) show(current);
   return shown !== null;
 }
@@ -67,6 +67,7 @@ export function gotoPart(hash: string): boolean {
 /** A prototype link followed in the part view: the artboard it reaches plays there. */
 export function followPart(path: string): boolean {
   if (!useDocument.getState().canvas.boards[path]) return false;
-  show({ path, play: true });
+  const current = usePart.getState().shown;
+  show({ path, play: true, preview: current?.preview === true });
   return true;
 }

@@ -93,14 +93,21 @@ export const GROUP_FRAGMENT = /^#group=(?!\.{1,40}$)[A-Za-z0-9_.~:@+-]{1,40}$/;
 /** A page of a whiteboard: `#page-<page id>`. The board opens that page when opened at this fragment. */
 export const BOARD_PAGE_FRAGMENT = /^#page-[a-z][a-z0-9]{0,23}$/;
 
-/** A readable place on a design canvas: `#page-<id>`, `#artboard-<name>` or `#play-<name>`, the name encoded. */
-export const DESIGN_PLACE_FRAGMENT = /^#(?:page|artboard|play)-[^=&#\s]{1,400}$/;
+/** A readable place on a design canvas: `#page-<id>`, `#artboard-<name>`, `#play-<name>` or `#preview-<name>`, the name encoded. */
+export const DESIGN_PLACE_FRAGMENT = /^#(?:page|artboard|play|preview)-[^=&#\s]{1,400}$/;
 
 /**
- * One artboard of a design canvas: `#artboard-<name>` or `#play-<name>`. A canvas framed by another page at one shows
- * that artboard alone, read-only (the Shell adds `design_view=part` to the editor's address).
+ * One artboard of a design canvas: `#artboard-<name>`, `#play-<name>` or `#preview-<name>`. A canvas framed at one, or
+ * opened at a preview link, shows that artboard alone, read-only (the Shell adds `design_view=part` to the editor's
+ * address).
  */
-export const DESIGN_PART_FRAGMENT = /^#(?:artboard|play)-[^=&#\s]{1,400}$/;
+export const DESIGN_PART_FRAGMENT = /^#(?:artboard|play|preview)-[^=&#\s]{1,400}$/;
+
+/**
+ * A design preview link: `#preview-<name>` shows one artboard alone, read-only and without editor chrome, whether it is
+ * opened top level (for example by scanning a QR code) or framed. An interactive artboard plays.
+ */
+export const DESIGN_PREVIEW_FRAGMENT = /^#preview-[^=&#\s]{1,400}$/;
 
 /** A moment of a motion film: `#t<seconds>`, or `#watch-t<seconds>` to watch from there. The film opens at it. */
 export const MOMENT_FRAGMENT = /^#(?:watch-)?t\d{1,6}(?:\.\d{1,3})?$/;

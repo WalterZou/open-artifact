@@ -135,7 +135,7 @@ async function framingPage(src) {
 }
 
 // Run the real frame shell and its daemon with the installed type under test.
-async function withDesignShell(ctx, root, ready, check, { before, beforeLoad } = {}) {
+async function withDesignShell(ctx, root, ready, check, { before, beforeLoad, at = '' } = {}) {
   const home = tmpDir('design-frame-shell');
   const env = {
     ...process.env, HOME: ctx.userHome, OPEN_ARTIFACTS_HOME: home, OPEN_ARTIFACTS_PORT: '0',
@@ -150,7 +150,7 @@ async function withDesignShell(ctx, root, ready, check, { before, beforeLoad } =
     const { stdout } = await run('artifact', JSON.stringify({ action: 'publish', type_url: 'open-artifacts://type/design', folder: root, title: 'Design test' }), '--workspace', path.dirname(root));
     const browser = await ctx.browser();
     await browser.downloadsTo(ctx.downloads);
-    const page = await browser.load(JSON.parse(stdout).view_url, { ready, ...(beforeLoad && { beforeLoad }) });
+    const page = await browser.load(JSON.parse(stdout).view_url + at, { ready, ...(beforeLoad && { beforeLoad }) });
     try {
       assert.ok(await page.waitFor(ready), 'Design loaded in the frame shell');
       await check(page, { browser, url: JSON.parse(stdout).view_url });
@@ -1236,6 +1236,51 @@ renderVals() { return { count: this.state.count, bump: () => this.setState({ cou
       });
     });
 
+    // A preview link (the phone QR for a viewer invitation) shows one artboard alone at the top level too: no Shell
+    // bar, no editor chrome, no canvas toolbar. Its prototype links stay in the preview, and so does a reload.
+    it('a preview link opens one artboard alone at the top level and keeps following its links', T, async () => {
+      const { root } = await ctx.openNew('design-preview-phone', (_ctx, root) => phoneCanvas(root));
+      const part = (file, play) => `document.querySelector('[data-design-part="${file}"][data-design-part-play="${play}"]')`;
+      await withDesignShell(ctx, root, part('Phone.dc.html', true), async page => {
+        assert.equal(await page.evaluate("Boolean(document.querySelector('header'))"), false, 'the Shell bar is hidden');
+        assert.deepEqual(
+          (await page.evaluateAll(`${part('Phone.dc.html', true)} ? [document.querySelectorAll('[data-board]').length, !!document.querySelector('[role=toolbar]')] : undefined`)).filter(Boolean),
+          [[1, false]],
+          'one artboard, no canvas toolbar',
+        );
+        await page.evaluateAll(`document.querySelector('a[href="Main.dc.html"]')?.click()`);
+        assert.ok(await page.waitFor(part('Main.dc.html', true)), 'the prototype link shows the next artboard');
+        assert.ok(await page.waitFor("window === top && location.hash === '#preview-main'"), 'the Shell address stays a preview link');
+        await page.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+        await page.cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+        await page.evaluate('window.__beforePreviewReload = true; location.reload()');
+        assert.ok(await page.waitFor('window.__beforePreviewReload !== true'), 'the preview reloads');
+        assert.ok(await page.waitFor(part('Main.dc.html', false)), 'a reload of the preview opens the static artboard alone');
+        assert.ok(await page.waitFor("innerWidth === 390 && innerHeight === 844"), 'the preview runs at a phone viewport');
+        const geometry = `(() => {
+          const box = ${part('Main.dc.html', false)}?.getBoundingClientRect();
+          const board = ${part('Main.dc.html', false)}?.querySelector('[data-board="Main.dc.html"]')?.getBoundingClientRect();
+          return {
+            viewport: [innerWidth, innerHeight],
+            box: box && { left: box.left, top: box.top, width: box.width, height: box.height },
+            board: board && { left: board.left, top: board.top, width: board.width, height: board.height },
+          };
+        })()`;
+        assert.ok(
+          await page.waitFor(`(() => {
+            const box = ${part('Main.dc.html', false)}.getBoundingClientRect();
+            const board = ${part('Main.dc.html', false)}.querySelector('[data-board="Main.dc.html"]').getBoundingClientRect();
+            return Math.round(box.width) === 390 && Math.round(box.height) === 844
+              && board.left >= 0 && board.top >= 0 && board.right <= 390 && board.bottom <= 844
+              && Math.abs(board.width / board.height - 880 / 560) < 0.01;
+          })()`),
+          `the preview fills the phone viewport and fits the static artboard without stretching: ${JSON.stringify((await page.evaluateAll(geometry)).filter(value => value?.box))}`,
+        );
+        assert.equal(await page.evaluate("Boolean(document.querySelector('header'))"), false, 'the Shell bar stays hidden after reload');
+        assert.deepEqual(page.problems, []);
+      }, { at: '#preview-phone' });
+    });
+
     // #196: a screen playing in Prototype view is the place: the address keeps it, and an invitation (copied, or as the QR
     // code in this network's card's ⋯) carries it, for the role picked beside general access. Stopping goes back to the
     // page. The share answer says the computer is on a network (192.0.2.10, an address for examples) without anything
@@ -1273,11 +1318,11 @@ renderVals() { return { count: this.state.count, bump: () => this.setState({ cou
           await clickOn(page, `document.querySelector('[data-share-menu] [data-share-item=${key}]')`, key);
           assert.ok(await page.waitFor("!document.querySelector('[data-share-menu]')"), `the menu stays after ${key}`);
         };
-        // The role picker: Can view picked; Copy link copies the viewer invitation, with the screen.
+        // The role picker: Can view picked; Copy link copies the viewer invitation, with the screen as a clean preview.
         assert.ok(await page.waitFor(`${card}?.querySelector('[data-share-role]')?.dataset.shareRole === 'viewer'`), 'the role picker starts at Can view');
         const links = await page.evaluate('window.networkLinks');
         assert.match(links.viewer, /^http:\/\/[^/]+\/s\//);
-        const invitation = links.viewer + '#play-phone';
+        const invitation = links.viewer + '#preview-phone';
         await page.evaluate(`navigator.clipboard.writeText = async value => { window.copiedAddress = value }`);
         await clickOn(page, `${card}.querySelector('[data-share-copy-button] button')`, 'Copy link');
         assert.ok(await page.waitFor(`window.copiedAddress === ${JSON.stringify(invitation)}`, 5000), 'the invitation opens the screen');
@@ -1286,7 +1331,7 @@ renderVals() { return { count: this.state.count, bump: () => this.setState({ cou
         assert.ok(await page.waitFor(`${items}.includes('qr')`), 'a QR code is offered on this network');
         await pick('qr');
         assert.ok(await page.waitFor(`document.querySelector('[data-share-qr=viewer] svg')?.dataset.shareQrCode === ${JSON.stringify(invitation)}`), 'the QR code is the same invitation');
-        // Can comment picked: Copy link and the QR code both give the commenter invitation, with the screen.
+        // Can comment picked: Copy link and the QR code keep the editor place, so the commenter can still open the editor.
         await clickOn(page, `${card}.querySelector('[data-share-role]')`, 'the role picker');
         assert.ok(await page.waitFor(`${items}.join() === 'viewer,commenter,editor'`), 'the role picker lists the roles');
         await pick('commenter');
@@ -1351,6 +1396,49 @@ renderVals() { return { count: this.state.count, bump: () => this.setState({ cou
             }
           } finally { await page.close(); }
         }
+      } finally { await server.stop(); }
+    });
+
+    it('a viewer invitation to one artboard opens a clean preview after joining', T, async () => {
+      const root = tmpDir('design-preview-invite');
+      phoneCanvas(root);
+      const server = createTypeServer({ assetsDir: path.join(ctx.typeDir, 'scripts'), idleMs: 0, secret: 'test-owner',
+        lanAddresses: () => [], isLocal: req => req.headers['x-test-owner'] === 'yes' });
+      await server.listen();
+      try {
+        const opened = await server.open({ root, type: 'design' });
+        const response = await fetch(new URL('/__open-artifacts/share', opened.url), { method: 'POST',
+          headers: { authorization: 'Bearer test-owner', 'content-type': 'application/json', 'x-test-owner': 'yes' },
+          body: JSON.stringify({ id: opened.id, lan: true }) });
+        assert.equal(response.status, 200);
+        const { links } = await response.json();
+        const page = await (await ctx.browser()).load(links.viewer.url + '#preview-phone', {
+          ready: "document.querySelector('input[name=name]')",
+          userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1',
+        });
+        try {
+          await page.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
+          await page.cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+          await typeInto(page, "document.querySelector('input[name=name]')", 'viewer');
+          await page.press('Enter');
+          const part = (file, play) => `document.querySelector('[data-design-part="${file}"][data-design-part-play="${play}"]')`;
+          assert.ok(await page.waitFor(part('Phone.dc.html', true)), 'the joined viewer lands on the preview');
+          assert.ok(await page.waitFor("location.hash === '#preview-phone'"), 'the preview fragment survives the join form');
+          assert.ok(await page.waitFor("innerWidth === 390 && innerHeight === 844"), 'the joined preview runs at a phone viewport');
+          assert.ok(
+            await page.waitFor(`(() => { const r = ${part('Phone.dc.html', true)}.getBoundingClientRect(); return Math.round(r.width) === 390 && Math.round(r.height) === 844; })()`),
+            'the joined preview fills the phone viewport',
+          );
+          assert.equal(await page.evaluate("Boolean(document.querySelector('header'))"), false, 'the Shell bar is hidden');
+          assert.deepEqual(
+            (await page.evaluateAll(`${part('Phone.dc.html', true)} ? [document.querySelectorAll('[data-board]').length, !!document.querySelector('[role=toolbar]')] : undefined`)).filter(Boolean),
+            [[1, false]],
+            'one artboard, no canvas toolbar',
+          );
+          await page.evaluateAll(`document.querySelector('a[href="Main.dc.html"]')?.click()`);
+          assert.ok(await page.waitFor(part('Main.dc.html', true)), 'a prototype link stays in the preview');
+          assert.ok(await page.waitFor("location.hash === '#preview-main'"), 'the address follows the previewed artboard');
+        } finally { await page.close(); }
       } finally { await server.stop(); }
     });
 

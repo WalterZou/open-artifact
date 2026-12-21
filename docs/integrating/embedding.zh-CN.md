@@ -155,11 +155,14 @@ Shell 发来的是人做的事。提示是人对 Agent 说的话，绝不是给�
 
 ## 设计画布的位置与嵌入
 
-设计画布的位置有页面（`#page=<id>`）、画板（`#artboard-<name>`）和 Prototype 视图里运行的一屏（`#play-<name>`）。
-显示画布时 `onPlace` 给出 `#page=<id>`，运行某一屏时给出 `#play-<name>`；`goto` 接受其中任何一种。要嵌入单块画板，
-直接用带 `#artboard-<name>` 或 `#play-<name>` 的地址创建外层 iframe：画布只显示这一块画板，只读，没有 Shell 顶栏。
-可交互画板会运行，`onPlace` 跟着它的链接切到的那一屏（`#play-<name>`）；其他画板报 `#artboard-<name>`。在这里
-`goto` 到另一块画板就切过去；`goto` 到页面或画布上没有的画板则不动，并再告诉你一次当前位置。
+设计画布的位置有页面（`#page=<id>`）、画板（`#artboard-<name>`）、Prototype 视图里运行的一屏（`#play-<name>`）和
+干净的预览（`#preview-<name>`）。显示画布时 `onPlace` 给出 `#page=<id>`，运行某一屏时给出 `#play-<name>`；`goto` 接受
+其中任何一种。要嵌入单块画板，直接用带 `#artboard-<name>` 或 `#play-<name>` 的地址创建外层 iframe：画布只显示这一块
+画板，只读，没有 Shell 顶栏。可交互画板会运行，`onPlace` 跟着它的链接切到的那一屏（`#play-<name>`）；其他画板报
+`#artboard-<name>`。`#preview-<name>` 在顶层和 iframe 里都打开同样的视图，没有 Shell 顶栏和编辑器工具条；可交互画板会运行，
+点链接切到另一块画板后位置仍为 `#preview-<name>`。携带位置的只读邀请链接及局域网二维码在当前只显示一块画板时使用
+`#preview-<name>`，手机打开后没有编辑器工具条；评论者和编辑者邀请保留 `#play-` 或 `#artboard-`，以便保留对应工具。
+在这里 `goto` 到另一块画板就切过去；`goto` 到页面或画布上没有的画板则不动，并再告诉你一次当前位置。
 详见[位置与命令](../spec/embed.zh-CN.md)。
 
 ## 页面上下文

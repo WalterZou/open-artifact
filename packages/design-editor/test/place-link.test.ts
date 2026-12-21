@@ -25,6 +25,7 @@ describe('place links', () => {
     assert.deepEqual(placeFromHash('#artboard-screens-sign-in', index), { kind: 'artboard', path: 'screens/Sign In.dc.html' });
     assert.deepEqual(placeFromHash('#artboard-sign-in', index), { kind: 'artboard', path: 'screens/Sign In.dc.html' });
     assert.deepEqual(placeFromHash('#play-checkout-v2', index), { kind: 'play', path: 'Checkout v2.dc.html' });
+    assert.deepEqual(placeFromHash('#preview-checkout-v2', index), { kind: 'preview', path: 'Checkout v2.dc.html' });
     assert.deepEqual(placeFromHash('#artboard-old-pricing', index), { kind: 'artboard', path: 'old/Pricing.dc.html' });
   });
 
@@ -32,6 +33,7 @@ describe('place links', () => {
     assert.deepEqual(placeFromHash('#artboard-Main.dc.html', index), { kind: 'artboard', path: 'Main.dc.html' });
     assert.deepEqual(placeFromHash('#artboard-main-dc-html', index), { kind: 'artboard', path: 'Main.dc.html' });
     assert.deepEqual(placeFromHash('#play-screens%2FSign%20In', index), { kind: 'play', path: 'screens/Sign In.dc.html' });
+    assert.deepEqual(placeFromHash('#preview-screens%2FSign%20In', index), { kind: 'preview', path: 'screens/Sign In.dc.html' });
     assert.deepEqual(placeFromHash('#artboard-docs-html', index), { kind: 'artboard', path: 'docs-html.dc.html' });
   });
 
@@ -55,6 +57,8 @@ describe('place links', () => {
     assert.equal(namesMissingArtboard('#artboard-gone', index), true);
     assert.equal(namesMissingArtboard('#artboard-pricing', index), false);
     assert.equal(namesMissingArtboard('#artboard-main', index), false);
+    assert.equal(namesMissingArtboard('#preview-missing', index), true);
+    assert.equal(namesMissingArtboard('#preview-main', index), false);
     assert.equal(namesMissingArtboard('#page-nowhere', index), false);
     assert.equal(namesMissingArtboard('#artboard-', index), false);
     assert.equal(namesMissingArtboard('#page=flows', index), false);
@@ -63,6 +67,7 @@ describe('place links', () => {
   it('links an artboard by its readable name, or by its whole path when the name fits another too', () => {
     assert.equal(artboardFragment('screens/Sign In.dc.html', index), '#artboard-screens-sign-in');
     assert.equal(artboardFragment('Checkout v2.dc.html', index, 'play'), '#play-checkout-v2');
+    assert.equal(artboardFragment('Checkout v2.dc.html', index, 'preview'), '#preview-checkout-v2');
     const clash: PlaceIndex = { pages: [], boards: { 'Checkout v2.dc.html': {}, 'checkout-v2.dc.html': {} } };
     const hash = artboardFragment('Checkout v2.dc.html', clash);
     assert.equal(hash, '#artboard-Checkout%20v2.dc.html');

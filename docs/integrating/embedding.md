@@ -212,13 +212,18 @@ for the editor. See [places and commands](../spec/embed.md).
 
 ## Design places and embeds
 
-A design canvas's places are its pages (`#page=<id>`), its artboards (`#artboard-<name>`) and a screen playing in
-Prototype view (`#play-<name>`). `onPlace` gives `#page=<id>` while the canvas shows and `#play-<name>` while a screen
-plays; `goto` takes any of them. To embed one artboard, create the outer iframe with `#artboard-<name>` or
-`#play-<name>` already on its URL: the canvas shows that artboard alone, view-only, without the Shell bar. An
-interactive artboard plays and `onPlace` follows the screens its links reach (`#play-<name>`); any other reports
-`#artboard-<name>`. There, `goto` to another artboard moves it; a page, or an artboard that is not on the canvas,
-leaves it where it is and you hear that place again. See [places and commands](../spec/embed.md).
+A design canvas's places are its pages (`#page=<id>`), its artboards (`#artboard-<name>`), a screen playing in
+Prototype view (`#play-<name>`) and a clean preview (`#preview-<name>`). `onPlace` gives `#page=<id>` while the canvas
+shows and `#play-<name>` while a screen plays; `goto` takes any of them. To embed one artboard, create the outer
+iframe with `#artboard-<name>` or `#play-<name>` already on its URL: the canvas shows that artboard alone, view-only,
+without the Shell bar. An interactive artboard plays and `onPlace` follows the screens its links reach
+(`#play-<name>`); any other reports `#artboard-<name>`. `#preview-<name>` opens that same view at the top level as
+well as in a frame, with no Shell bar or editor chrome; an interactive artboard plays and its place stays
+`#preview-<name>` as links move. Viewer invitations that carry a place and the network QR code use `#preview-<name>`
+when the current place is one artboard, so a phone opens it without editor chrome; commenter and editor invitations
+keep `#play-` or `#artboard-` so those roles keep their tools. There, `goto` to another artboard moves it; a page, or
+an artboard that is not on the canvas, leaves it where it is and you hear that place again. See [places and
+commands](../spec/embed.md).
 
 ## Page context
 
