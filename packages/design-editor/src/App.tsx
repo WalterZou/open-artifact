@@ -249,7 +249,7 @@ export function App() {
     return (
       <CrashBoundary>
         <div className="h-full bg-canvas text-fg">
-          <PartView path={part.path} play={part.play} />
+          <PartView path={part.path} play={part.play} preview={part.preview} />
           <Announcer />
         </div>
       </CrashBoundary>

@@ -4,8 +4,8 @@
  * holds what used to be a row per role: the address for people who already have access, opening it on the site,
  * turning the link off, resetting it, and on this network the Tailscale link and a QR code for a phone to scan. While
  * a design canvas shows one artboard on its own, a viewer's QR code opens its preview (that artboard alone, as a phone
- * should show it) and ⋯ copies one; Copy link keeps the place as it is. While the picked role's link is off, the button
- * turns it on.
+ * should show it) and ⋯ copies one; Copy link keeps the place as it is. A site's Share panel offers the same preview
+ * QR at the site address. While the picked role's link is off, the button turns it on.
  */
 
 import type { ShareView } from '@openartifactsai/protocol';
@@ -18,7 +18,7 @@ import { CopyButton, LayersContext, LINK_TITLE, openTab, type PanelMenuItem } fr
 import type { ShareChange } from './People.tsx';
 import { QrCode } from './QrCode.tsx';
 
-export function LinkCopy({ plan, which, copy, places, send, address, open, network, label, note }: {
+export function LinkCopy({ plan, which, copy, places, previewQr, send, address, open, network, label, note }: {
   plan: CopyPlan;
   /** The copy button's name, for Copied (what `copy` marks). */
   which: string;
@@ -26,6 +26,8 @@ export function LinkCopy({ plan, which, copy, places, send, address, open, netwo
   copy: (which: string, url: string, place?: string) => void;
   /** Whether `copy` carries the place in view (this computer's links do; a site's is copied as it is). */
   places?: boolean | undefined;
+  /** Offer a viewer's preview QR at this site's address, without this computer's network. */
+  previewQr?: boolean | undefined;
   /** Turns the picked role's link on or off, or resets it; absent where this panel does not change the links. */
   send?: ShareChange | undefined;
   /** The address, offered in ⋯ while Copy link gives something else (an invitation). */
@@ -56,7 +58,9 @@ export function LinkCopy({ plan, which, copy, places, send, address, open, netwo
   const tailnet = role && on && network?.lan && network.tailnet ? network.tailnet.links[role] : undefined;
   if (tailnet) items.unshift({ key: 'tailnet', label: t('copyTailnet'), sub: t('copyTailnetNote', { address: network!.tailnet!.address }), run: () => void copyShareLink(role!, tailnet) });
   // Only an address another device can reach: none until the network is open and has one.
-  const scannable = !!role && on && !!plan.url && !!network?.lan && !!network.addresses?.length;
+  const networkQr = !!role && on && !!plan.url && !!network?.lan && !!network.addresses?.length;
+  const sitePreviewQr = !!previewQr && !!preview;
+  const scannable = networkQr || sitePreviewQr;
   if (scannable) items.unshift({ key: 'qr', label: showQr ? t('hideQr') : t('showQr'), run: () => setShowQr(!showQr) });
   const button =
     plan.turnOn && send && role ? (
@@ -69,7 +73,7 @@ export function LinkCopy({ plan, which, copy, places, send, address, open, netwo
       {scannable && showQr ? (
         <div data-share-qr={role} className="mt-2 flex flex-col items-start gap-1.5">
           <QrCode text={invitationAddress(role!, plan.url!, preview ?? undefined)} label={t('qrFor', { role: t(LINK_TITLE[role!]) })} />
-          <div className="text-xs text-fg-muted">{t('scanOnNetwork')}</div>
+          <div className="text-xs text-fg-muted">{t(networkQr ? 'scanOnNetwork' : 'scanPreview')}</div>
           {preview ? <div data-share-qr-preview="" className="text-xs text-fg-muted">{t('qrPreview')}</div> : null}
         </div>
       ) : null}

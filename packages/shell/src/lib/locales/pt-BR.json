@@ -196,6 +196,7 @@
   "hideQr": "Ocultar QR code",
   "qrFor": "QR code: {role}",
   "scanOnNetwork": "Escaneie com um celular nesta rede para abrir nele.",
+  "scanPreview": "Escaneie com um celular para abrir esta prévia.",
   "qrPreview": "Abre só esta tela, sem o editor.",
   "copyPreviewLink": "Copiar link de prévia",
   "copyPreviewNote": "Só esta tela, como um celular mostra",

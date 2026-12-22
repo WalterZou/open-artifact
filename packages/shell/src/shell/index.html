@@ -2,7 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f0" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1a19" />
     <link rel="icon" href="data:," />
     <title>Artifact</title>
     <script>window.__OPEN_ARTIFACTS_BOOT__ = /*__OPEN_ARTIFACTS_BOOT__*/null;</script>
@@ -59,12 +64,13 @@
       #oa-preboot > div:first-child {
         box-sizing: border-box;
         flex-shrink: 0;
-        height: 48px;
+        height: calc(48px + env(safe-area-inset-top, 0px));
+        padding-top: env(safe-area-inset-top, 0px);
         border-bottom: 1px solid var(--oa-preboot-line);
         background: var(--oa-preboot-surface);
       }
       [data-oa-preboot-bar="40"] #oa-preboot > div:first-child {
-        height: 40px;
+        height: calc(40px + env(safe-area-inset-top, 0px));
       }
       [data-oa-preboot-bar="0"] #oa-preboot > div:first-child {
         display: none;

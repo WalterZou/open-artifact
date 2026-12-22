@@ -27,7 +27,7 @@ export const PAGE_CSS = `
 :root { color-scheme: light dark; --bg: #f7f6f3; --card: #fff; --fg: #1f1e1d; --muted: #6b6a66; --line: #e3e1dc; --accent: #c96442; --warn: #b3261e; }
 @media (prefers-color-scheme: dark) { :root { --bg: #1f1e1d; --card: #2a2927; --fg: #f2f1ee; --muted: #a8a6a0; --line: #3a3936; --warn: #f2b8b5; } }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; padding: 16px; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); }
 main { width: min(420px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 28px; }
 h1 { font-size: 20px; margin: 0 0 8px; word-break: break-word; }
 p { margin: 0 0 16px; color: var(--muted); }
@@ -85,6 +85,15 @@ export function siteTitle(title: string, siteName: string | undefined): string {
   return siteName ? `${title} · ${siteName}` : title;
 }
 
+/** Viewport and Home Screen metadata shared by the host's server-rendered pages. */
+export const WEB_APP_META =
+  '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+  '<meta name="apple-mobile-web-app-capable" content="yes">' +
+  '<meta name="mobile-web-app-capable" content="yes">' +
+  '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">' +
+  '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f6f3">' +
+  '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1f1e1d">';
+
 /** A complete page with the host's security headers. */
 export async function htmlPage(options: PageOptions): Promise<Response> {
   const scripts = options.scripts ?? [];
@@ -99,7 +108,7 @@ export async function htmlPage(options: PageOptions): Promise<Response> {
     "base-uri 'none'",
   ].join('; ');
   const html =
-    `<!doctype html><html lang="${options.lang === 'zh' ? 'zh' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<!doctype html><html lang="${options.lang === 'zh' ? 'zh' : 'en'}"><head><meta charset="utf-8">${WEB_APP_META}` +
     `<meta name="referrer" content="same-origin"><title>${escapeHtml(siteTitle(options.title, options.site?.name))}</title>` +
     (options.site?.icon ? `<link rel="icon" href="${escapeHtml(options.site.icon)}">` : '') +
     `<style>${PAGE_CSS}</style></head>` +

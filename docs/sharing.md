@@ -36,6 +36,9 @@ same daemon routes, so what you set in one shows in the other.
   link**. The **⋯** beside it has **Turn off link** and **Reset link** (it asks first), and on a site **Copy artifact
   address** for people who already have access. On your computer, a live site's card shows **Copy link** (its viewer
   invitation) on its row while the card is closed.
+- On a site, while a design canvas shows one artboard on its own, picking **Can view** adds **Copy preview link**
+  and **Show QR code** to **⋯**. The QR code uses the site's address with `#preview-<name>`, so a phone opens that
+  artboard alone without the Shell or editor controls.
 - This network's card has the same role picker and **Copy link**. While sharing on the network is off, the button reads
   **Share on LAN and copy**: copying is what starts sharing. Once it is on, the ⋯ also has **Show QR code** (a phone on
   the same network scans it and opens the same invitation, place included: the slide, page or screen in view) and, on

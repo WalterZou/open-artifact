@@ -98,6 +98,14 @@ body,
   overflow: hidden;
 }
 
+@supports (height: 100dvh) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+}
+
 /*
  * The canvas engine (services/engine.ts) marks the canvas surface while the
  * camera moves (`data-moving`) and while it drags or resizes objects

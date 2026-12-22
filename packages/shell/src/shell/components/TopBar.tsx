@@ -199,7 +199,8 @@ export function TopBar() {
       ref={ZOOMABLE_EDITORS.has(boot.type) ? keepTitleBarScale : undefined}
       aria-label={t('topBar')}
       data-shell-snapshot={bar.snapshot ? '' : undefined}
-      className={cn("flex shrink-0 items-center gap-2 border-b border-line bg-surface pl-2.5 pr-2 max-sm:gap-1 max-sm:px-1.5", docs ? 'h-10' : 'h-12')}
+      style={{ height: `calc(${docs ? '2.5rem' : '3rem'} + env(safe-area-inset-top, 0px))`, paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      className="flex shrink-0 items-center gap-2 border-b border-line bg-surface pl-2.5 pr-2 max-sm:gap-1 max-sm:px-1.5"
     >
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         {bar.brand === 'site' && cloud?.site?.brand ? (

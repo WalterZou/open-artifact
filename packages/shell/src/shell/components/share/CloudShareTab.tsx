@@ -123,6 +123,7 @@ export function CloudShareTab({ view, cloud }: { view: ShareView; cloud: ShareCl
         which={plan.role ?? 'cloud'}
         copy={copy}
         places
+        previewQr
         send={cloud.canManage ? (request) => refreshShare(request) : undefined}
         address={{ label: t('copyArtifactAddress'), url: cloud.url, which: 'cloud' }}
       />

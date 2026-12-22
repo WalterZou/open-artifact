@@ -24,7 +24,7 @@
 import { ARTIFACT_ID, compareFolders, FOLDER_ID, type HomeBoot, type ShellBoot } from '@openartifactsai/protocol';
 import { loadPrincipal, principalRef } from '../authz/access.ts';
 import type { FolderRow } from '../catalog/folders.ts';
-import { escapeHtml, pageLanguage, type PageLanguage } from '../auth/pages.ts';
+import { escapeHtml, pageLanguage, WEB_APP_META, type PageLanguage } from '../auth/pages.ts';
 import { SIGN_IN_PATH } from '../auth/routes.ts';
 import { authenticate, type Authentication } from '../auth/session.ts';
 import { httpError, type Router } from '../http.ts';
@@ -227,11 +227,11 @@ body { box-sizing: border-box; background: var(--oa-f-canvas); }
   body > #oa-preboot, body > #oa-preboot-error { left: var(--oa-f-rail); }
 }
 @media (max-width: ${NARROW_PX - 0.02}px) {
-  body { padding-top: var(--oa-f-bar); }
-  body > #oa-preboot, body > #oa-preboot-error { top: var(--oa-f-bar); }
+  body { padding-top: calc(var(--oa-f-bar) + env(safe-area-inset-top, 0px)); }
+  body > #oa-preboot, body > #oa-preboot-error { top: calc(var(--oa-f-bar) + env(safe-area-inset-top, 0px)); }
   .oa-f-rail { display: none; }
-  .oa-f-main { padding: 20px 16px; }
-  .oa-f-bar { position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: var(--oa-f-bar); display: flex; align-items: center; gap: 4px; padding: 0 6px; background: var(--oa-f-surface); border-bottom: 1px solid var(--oa-f-line); }
+  .oa-f-main { padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .oa-f-bar { position: fixed; z-index: 30; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(var(--oa-f-bar) + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 4px; padding: env(safe-area-inset-top, 0px) 6px 0; background: var(--oa-f-surface); border-bottom: 1px solid var(--oa-f-line); }
   .oa-f-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--oa-f-fg); font: inherit; text-align: left; cursor: pointer; }
   .oa-f-open:hover { background: var(--oa-f-hover); }
   .oa-f-open svg { flex: none; }
@@ -366,7 +366,7 @@ function listingDocument(lang: PageLanguage, input: RailInput): string {
   const { seen, w } = input;
   const tree = treeHtml(input, seen.folder.id, new Set(), true, false);
   return (
-    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">${WEB_APP_META}` +
     `<meta name="referrer" content="same-origin"><title>${escapeHtml(w.folder)}</title><style>${RAIL_CSS}</style></head>` +
     `<body>${railHtml(input)}<main class="oa-f-main"><h1>${escapeHtml(seen.folder.name)}</h1>` +
     (seen.folder.description ? `<p class="oa-f-desc">${escapeHtml(seen.folder.description)}</p>` : '') +
