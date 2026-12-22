@@ -19,6 +19,7 @@ COPY package.json package-lock.json tsconfig.json ./
 COPY packages/ packages/
 # npm ci needs every workspace's manifest; the DSH plugin is not built here.
 COPY plugins/dsh/package.json plugins/dsh/
+COPY plugins/opencode/scripts/check-gui.mjs plugins/opencode/scripts/
 COPY scripts/ scripts/
 COPY artifact-types/ artifact-types/
 COPY deploy/docker/stage.sh deploy/docker/
