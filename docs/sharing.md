@@ -142,6 +142,12 @@ be reached; what it offers is as last known), `unsupported` (it answers but offe
 | What people can do | What the site gives a link: with the official site, read it, and make a copy when you allow it. | What the site's access and roles allow: comment, edit together, be named one by one. |
 | Which sites | The official site and other share services. | A site you run (the Link: [Connecting your computers and agents](connecting-agents.md)), and the official site where your account has live artifacts. This network is live too: it serves the original from your computer. |
 
+On this computer's library page, an artifact shared live has **Open local working copy** in its More menu. It opens
+the artifact from this computer's folder even while the site is reachable, without changing the share, so local
+previews and this network's QR codes stay available. Opening the regular local address still goes to the site; adding
+`?open_artifacts_local=1` to that address opens the working copy explicitly. Changes made in the working copy still
+sync with the site.
+
 A site says which of the two it offers. When it offers both, a first share is live; `--sync snapshot` asks for the other.
 An artifact has at most one snapshot and one live share on the web at a time (and one on this network): sharing it on a
 second site of the same kind is refused, naming the site it is on. A snapshot on one site and a live share on another

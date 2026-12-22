@@ -59,12 +59,23 @@ export const SHELL_PARAMS = {
   /** A panel of the Shell to open on load: `share` (the Share panel) or `export` (its Export tab). */
   panel: 'panel',
   /**
+   * `1`: a published artifact opens its local working copy even while its live site is reachable. Without it, the
+   * local address redirects to the site.
+   */
+  local: 'open_artifacts_local',
+  /**
    * `1`: a page artifact shows this Shell inside one of its elements (an embed). The framed Shell opens its embed
    * channel to the page that frames it (`embed_input`, `embed_size`, `embed_emit`) and passes the parameter on to its
    * page.
    */
   embed: 'open_artifacts_embed',
 } as const;
+
+/** Whether the address asks this computer's Shell to open the working copy instead of redirecting to its live site. */
+export function isLocalWorkingCopy(address: string | URL): boolean {
+  const url = typeof address === 'string' ? new URL(address, 'http://localhost') : address;
+  return url.searchParams.get(SHELL_PARAMS.local) === '1';
+}
 
 /**
  * Slide links use stable ids. Earlier versions used a one-based page number.

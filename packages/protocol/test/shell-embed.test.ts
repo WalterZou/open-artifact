@@ -20,6 +20,7 @@ import {
   embedOverlayOf,
   embedRectOf,
   hostToShellOf,
+  isLocalWorkingCopy,
   pageEmbedOf,
   shellToHostOf,
 } from '../src/shell.ts';
@@ -30,6 +31,10 @@ const textOf = (bytes: number): string => 'x'.repeat(bytes - 2);
 describe('embed messages', () => {
   it('names the parameter that opens the channel', () => {
     assert.equal(SHELL_PARAMS.embed, 'open_artifacts_embed');
+    assert.equal(SHELL_PARAMS.local, 'open_artifacts_local');
+    assert.equal(isLocalWorkingCopy('/a/art_1?open_artifacts_local=1#preview'), true);
+    assert.equal(isLocalWorkingCopy('http://127.0.0.1:4800/a/art_1'), false);
+    assert.equal(isLocalWorkingCopy('/a/art_1?open_artifacts_local=0'), false);
   });
 
   it('embed_input: JSON input up to the limit, none read as null, anything else refused', () => {

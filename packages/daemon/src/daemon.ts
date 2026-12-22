@@ -58,6 +58,7 @@ import {
   artifactIdOf,
   installedTypeCsp,
   restrictedTypeNotice,
+  isLocalWorkingCopy,
   artifactUrl,
   askRequestText,
   attachmentLines,
@@ -2254,7 +2255,8 @@ ${rows ? `<ul>\n${rows}\n</ul>` : '<p>No artifacts yet. Ask an agent to make one
       return;
     }
     // A published artifact is edited on its host: one editable page, not two. Offline, the working copy shows here.
-    if (found.remote && this.link.reachable(found.remote.name)) {
+    // Opening the working copy explicitly stays local even while the host answers.
+    if (found.remote && !isLocalWorkingCopy(req.url ?? '') && this.link.reachable(found.remote.name)) {
       res.writeHead(302, { Location: found.remote.url, 'Cache-Control': 'no-store' }).end();
       return;
     }

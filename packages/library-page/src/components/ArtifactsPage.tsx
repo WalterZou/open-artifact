@@ -278,6 +278,8 @@ export interface CardAction {
   id: string;
   label: string;
   icon?: string;
+  /** Only offer this action for the artifacts it answers true for; omitted: every artifact. */
+  when?: (artifact: PageArtifact) => boolean;
   run(artifact: PageArtifact): void;
 }
 
@@ -317,6 +319,7 @@ function ActionsMenu({
   // What the person's role does not allow is left out, and so are its keys (a site's library; on this computer's own
   // every artifact is the person's).
   const acts = artifactActs(artifact);
+  const extraShown = extra.filter((action) => action.when === undefined || action.when(artifact));
   const item = (what: Exclude<Act, 'delete'>, icon: ReactNode | string, label: string, key: string) => (
     <button type="button" className="oa-menu-item" role="menuitem" aria-keyshortcuts={key} onMouseEnter={() => setOpen(null)} onClick={() => act(what)}>
       <Icon d={icon} />
@@ -372,7 +375,7 @@ function ActionsMenu({
         </button>
       )}
       {template}
-      {extra.map((action) => (
+      {extraShown.map((action) => (
         <button key={action.id} type="button" className="oa-menu-item" role="menuitem" data-action={action.id} onMouseEnter={() => setOpen(null)} onClick={() => onExtra?.(action)}>
           <Icon d={action.icon ?? ''} />
           <span className="oa-menu-label">{action.label}</span>

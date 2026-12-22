@@ -694,8 +694,10 @@ Then connect your computers and agents: [connecting-agents.md](connecting-agents
 ## Rough edges you may meet
 
 - A published artifact's local address (`/a/<id>` on your computer) sends you to the site while the site can be
-  reached. When it cannot, the local page opens the working copy instead, and your changes wait on your computer until
-  the site is back. So the same address can show two different pages depending on the network.
+  reached. To open the working copy anyway, use **Open local working copy** in its More menu on this computer's library
+  page, or add `?open_artifacts_local=1` to the address. Changes still sync with the site. When the site cannot be
+  reached, the regular address opens the working copy, and your changes wait on your computer until the site is back.
+  So the same address can show two different pages depending on the address and the network.
 - On Cloudflare, one zone for artifacts and the `workers.dev` address for the app is the tested layout. An app host on
   the same zone as the artifacts is refused unless `OA_CONTENT_SAME_SITE=true`; that layout was run only under
   `wrangler dev`, not on a real zone.

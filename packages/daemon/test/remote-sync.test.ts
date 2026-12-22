@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync,
 import { createServer, type Server } from 'node:http';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { COMMENT_HEADER, DEFAULT_SETTINGS, artifactIdOf, type DaemonState, type ToolCallResult } from '@openartifactsai/protocol';
+import { COMMENT_HEADER, DEFAULT_SETTINGS, SHELL_PARAMS, artifactIdOf, type DaemonState, type ToolCallResult } from '@openartifactsai/protocol';
 import { archiveEntries, writeZip } from '../../type-server/src/archive.ts';
 import { api, readDaemon } from '../src/client.ts';
 import { startDaemon, type Daemon } from '../src/daemon.ts';
@@ -211,6 +211,9 @@ test('publish imports the folder; tools then give the cloud address', async () =
   const page = await fetch(new URL(`/a/${id}`, state.url), { redirect: 'manual' });
   assert.equal(page.status, 302);
   assert.equal(page.headers.get('location'), `${host.url}/a/${id}`);
+  const workingCopy = await fetch(new URL(`/a/${id}?${SHELL_PARAMS.local}=1`, state.url), { redirect: 'manual' });
+  assert.equal(workingCopy.status, 200, 'the explicit local working copy stays on this computer while the host answers');
+  await workingCopy.arrayBuffer();
 
   // Publishing an artifact whose id the host has already is refused.
   const other = await create('Taken card');
@@ -770,6 +773,53 @@ test('comments and the db go to the host; check stays local', async () => {
   const failed = await tool('ArtifactComments', { action: 'read', url });
   assert.equal((failed.error as { code: string }).code, 'not_granted');
   assert.equal((failed.error as { message: string }).message, 'Comments are closed.');
+});
+
+test('a site comment wakes the local agent; its reply and local edit go back to the site', async () => {
+  const id = await create('Comment loop card');
+  await publish(id);
+  await waitFor(() => host.streamCount === 1);
+  daemon.inbox.take(ownerKey);
+
+  const url = `open-artifacts://artifact/${id}`;
+  const thread = {
+    id: 't_loop',
+    agent: true,
+    status: 'open',
+    messages: [{ id: 'm_loop', from: 'user', name: 'Reviewer', text: 'Does this copy read clearly?', at: new Date().toISOString() }],
+  };
+  const previous = host.onCall;
+  host.calls.length = 0;
+  host.onCall = (_id, action, args) => {
+    if (action === 'open-artifacts.comments.read') return { threads: [thread], sent_tracked: true };
+    if (action === 'open-artifacts.comments.reply') return { thread_id: args.thread_id, reply: { from: 'agent', text: args.text } };
+    return { ok: true };
+  };
+  try {
+    const event = host.emit({ type: 'wake', artifact: id, threads: [thread] } as never);
+    await waitFor(() => host.acked.has(event.id));
+    const told = await waitFor(() => daemon.inbox.peek(ownerKey)[0]);
+    assert.match(told.text, /Does this copy read clearly\?/);
+    daemon.inbox.take(ownerKey);
+
+    const read = await tool('ArtifactComments', { action: 'read', url, thread_id: thread.id });
+    assert.equal(read.error, undefined, JSON.stringify(read.error));
+    assert.equal((read.threads as Array<{ id: string }>)[0]?.id, thread.id);
+    const reply = await tool('ArtifactComments', { action: 'reply', url, thread_id: thread.id, text: 'Updated the copy.', resolve: true });
+    assert.equal(reply.error, undefined, JSON.stringify(reply.error));
+    assert.equal(reply.replied, true);
+    assert.deepEqual(host.calls.find((c) => c.action === 'open-artifacts.comments.reply')?.args, {
+      thread_id: thread.id,
+      text: 'Updated the copy.',
+      resolve: true,
+    });
+
+    writeFileSync(join(rootOf(id), 'index.html'), '<h1>Updated the copy.</h1>');
+    await waitFor(() => host.text(id, 'index.html') === '<h1>Updated the copy.</h1>');
+  } finally {
+    host.onCall = previous;
+    daemon.inbox.take(ownerKey);
+  }
 });
 
 test('a published artifact renders here: brought up to date first, or drawn as it is with a note when the host is away', async () => {

@@ -8,7 +8,7 @@
  * - Either, in library folders shared on the site: the first of them ("In the folder X", and how many more).
  */
 
-import type { ShareSiteView, WebShareProgress } from '@openartifactsai/protocol';
+import { isLocalWorkingCopy, type ShareSiteView, type WebShareProgress } from '@openartifactsai/protocol';
 import { Check, CloudOff, Folder, LoaderCircle } from 'lucide-react';
 import { useContext } from 'react';
 import { Button, cn } from '@openartifactsai/ui';
@@ -21,7 +21,7 @@ import { autoNote, isRunning, progressShare, progressText } from '../../../../li
 import { refreshDataHere, setDataPublish } from '../../../actions.ts';
 import { copySiteLink, signInSite, updateShare } from '../../../share-actions.ts';
 import { useShell } from '../../../store.ts';
-import { CopyButton, LayersContext, PILL } from '../parts.tsx';
+import { CopyButton, LayersContext, OutLink, PILL } from '../parts.tsx';
 
 /** An upload under way: how far, as a bar and a sentence. */
 export function ProgressRow({ progress }: { progress: WebShareProgress }) {
@@ -173,6 +173,7 @@ export function LiveContent({ card }: { card: ShareSiteView }) {
   const sync = liveSync(card.site, detail);
   const text = syncText(sync, host, ago);
   const syncing = busy === `${site}:update`;
+  const workingCopy = isLocalWorkingCopy(location.href);
   return (
     <section data-share-block="content" data-share-content="live" className="mt-1">
       <RedirectedFrom card={card} />
@@ -199,7 +200,16 @@ export function LiveContent({ card }: { card: ShareSiteView }) {
           </button>
         ) : null}
       </div>
-      <p className="mb-0 mt-1 text-xs text-fg-muted">{t('pubOpensThere')}</p>
+      {workingCopy ? (
+        <p data-share-working-copy="" className="mb-0 mt-1 text-xs text-fg-muted">
+          {t('pubWorkingCopy', { host: hostLabel(host) })}{' '}
+          <OutLink href={detail.view_url} data-share-open-site={site}>
+            {t('pubOpenOnSite', { host: hostLabel(host) })}
+          </OutLink>
+        </p>
+      ) : (
+        <p className="mb-0 mt-1 text-xs text-fg-muted">{t('pubOpensThere')}</p>
+      )}
       {detail.dataPublish !== null ? <PublishedData host={hostLabel(host)} showError /> : null}
     </section>
   );

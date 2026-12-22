@@ -374,6 +374,42 @@ describe('the Share panel and a site with both ways of sharing', { skip: skip() 
     assert.deepEqual(page.problems, []);
   });
 
+  it('opens a live artifact from its local working copy while the site is reachable', T, async () => {
+    const artifact = ctx.liveDeck.id;
+    const card = `[data-artifact="${artifact}"]`;
+    const home = await ctx.browser.load(`${ctx.daemon.origin}/`, {
+      ready: `!!document.querySelector(${J(card)})`,
+      ignore: IGNORE,
+    });
+    try {
+      await click(home, `${card} button[aria-haspopup="menu"]`);
+      assert.ok(await home.waitFor(`!!${q('[data-action="open-local-working-copy"]')}`, 5000), await body(home));
+      assert.equal(await text(home, '[data-action="open-local-working-copy"] .oa-menu-label'), 'Open local working copy');
+      await click(home, '[data-action="open-local-working-copy"]');
+      assert.ok(
+        await home.waitFor(
+          `location.pathname === ${J(`/a/${artifact}`)} && new URL(location.href).searchParams.get('open_artifacts_local') === '1'`,
+          10000,
+        ),
+        `${await home.evaluate('location.href')}\n${await body(home)}`,
+      );
+      assert.ok(await home.waitFor(`!!${q(SHARE_BUTTON)}`, 15000), await body(home));
+      await click(home, SHARE_BUTTON);
+      assert.ok(await home.waitFor(`!!${q(inCard('official'))}`, 15000), await body(home));
+      if ((await home.evaluate(`${q(inCard('official'))}.dataset.open`)) !== 'true') await click(home, '[data-share-card-toggle="official"]');
+      assert.ok(await home.waitFor(`!!${q(inCard('official', '[data-share-working-copy]'))}`, 10000), await body(home));
+      assert.match(await text(home, inCard('official', '[data-share-working-copy]')), /viewing this computer’s working copy/);
+      assert.equal(await home.evaluate(`${q(inCard('official', '[data-share-open-site]'))}.href`), `${ctx.host.url}/a/${artifact}`);
+      const plain = await fetch(`${ctx.daemon.origin}/a/${artifact}`, { redirect: 'manual' });
+      assert.equal(plain.status, 302);
+      assert.equal(plain.headers.get('location'), `${ctx.host.url}/a/${artifact}`);
+      await plain.arrayBuffer();
+      assert.deepEqual(home.problems, []);
+    } finally {
+      await home.close();
+    }
+  });
+
   it('a snapshot turned live: one confirmation, then one live card with the earlier link; and back', T, async () => {
     await ok('shares.start', { id: ctx.turned.id, site: 'official', sync: 'snapshot' });
     const snapshotUrl = ctx.daemon.store.require(ctx.turned.id).share.url;

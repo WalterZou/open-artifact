@@ -23,6 +23,7 @@ import { createRoot } from 'react-dom/client';
 import { offerUndo } from '../../lib/trash-notice.ts';
 import { hostsForHellos } from '../../lib/host-origins.ts';
 import { libraryText, locale, t as homeWords, type MessageKey } from '../../lib/i18n.ts';
+import { localWorkingCopyAction } from './local-copy.ts';
 import {
   adoptRuntimeStatus,
   checkForRuntimeUpdate,
@@ -116,6 +117,8 @@ const updates = runtimeUpdates({
   words: (key, params) => homeWords(key as MessageKey, params),
 });
 
+const localCopyAction = localWorkingCopyAction(homeWords('openLocalWorkingCopy'));
+
 // The host protocol (harness-kit's `embedLibrary`): hello to whoever frames the page; the answer counts from an origin
 // a connected adapter declared, or from any while none declared one.
 const framed = window.parent !== window;
@@ -162,7 +165,7 @@ function Page() {
   return (
     <EnvProvider env={env}>
       <StoreProvider store={store}>
-        <ArtifactsPage canCreate theme={theme} createSession={false} gallery />
+        <ArtifactsPage canCreate theme={theme} createSession={false} gallery {...(!framed ? { cardActions: [localCopyAction] } : {})} />
       </StoreProvider>
     </EnvProvider>
   );
